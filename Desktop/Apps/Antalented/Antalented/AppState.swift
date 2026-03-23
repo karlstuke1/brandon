@@ -32,6 +32,7 @@ final class AppState: ObservableObject {
     @Published var userSelfie: UIImage?
     @Published var generatedArchetypeImage: UIImage?
     @Published var facePointCloud: FacePointCloudModel?
+    @Published var answerResidues: [AnswerResidue] = []
 
     // Quiz Progress
     @Published var currentQuestionIndex: Int = 0
@@ -66,6 +67,10 @@ final class AppState: ObservableObject {
         let created = UUID().uuidString
         UserDefaults.standard.set(created, forKey: stableUserIDKey)
         return created
+    }
+
+    var decisionProfile: DecisionSignalProfile {
+        DecisionSignalProfile.from(answers: quizAnswers, residues: answerResidues)
     }
 
     init() {
@@ -138,6 +143,7 @@ final class AppState: ObservableObject {
     func completeOnboarding() {
         quizAnswers = []
         currentQuestionIndex = 0
+        answerResidues = []
         userSelfie = nil
         generatedArchetypeImage = nil
         facePointCloud = nil
@@ -145,6 +151,34 @@ final class AppState: ObservableObject {
         withAnimation {
             currentScreen = .quiz
         }
+    }
+
+    func residueForCurrentQuestion(optionIndex: Int) -> AnswerResidue? {
+        guard currentQuestionIndex < DataStore.shared.questions.count else { return nil }
+        return ChoiceMetaFactory.residue(
+            for: DataStore.shared.questions[currentQuestionIndex],
+            optionIndex: optionIndex
+        )
+    }
+
+    func registerResidue(_ residue: AnswerResidue) {
+        answerResidues.append(residue)
+        persistState()
+    }
+
+    func rewindQuestion() {
+        guard currentQuestionIndex > 0 else { return }
+
+        if !quizAnswers.isEmpty {
+            quizAnswers.removeLast()
+        }
+
+        if !answerResidues.isEmpty {
+            answerResidues.removeLast()
+        }
+
+        currentQuestionIndex = max(0, currentQuestionIndex - 1)
+        persistState()
     }
 
     func answerQuestion(optionIndex: Int) {
@@ -478,7 +512,8 @@ final class AppState: ObservableObject {
             dailyQuote: dailyQuote,
             dossierInsights: dossierInsights,
             chatMessages: chatMessages,
-            lastPremiumRefresh: lastPremiumRefresh
+            lastPremiumRefresh: lastPremiumRefresh,
+            answerResidues: answerResidues
         )
 
         if let data = try? encoder.encode(snapshot) {
@@ -512,5 +547,6 @@ final class AppState: ObservableObject {
             return copy
         }
         lastPremiumRefresh = snapshot.lastPremiumRefresh
+        answerResidues = Array((snapshot.answerResidues ?? []).prefix(snapshot.quizAnswers.count))
     }
 }

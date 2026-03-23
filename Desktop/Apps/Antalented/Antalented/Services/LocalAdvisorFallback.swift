@@ -3,7 +3,7 @@ import Foundation
 enum LocalAdvisorFallback {
     static func openingMessage(for profile: PsychologyProfileModel) -> String {
         """
-        Dossier synced. You read as \(profile.archetypeName): strong in \(profile.dominantVector.lowercased()), vulnerable when \(profile.pressurePoint.lowercased()) gets to speak before your judgment does. Bring me a conflict, decision, draft message, or pressure loop, and I’ll help you turn it into a cleaner next move.
+        Dossier synced. You read as \(profile.archetypeName): strongest in \(profile.dominantVector.lowercased()), less clean when \(profile.pressurePoint.lowercased()) speaks first. Bring me a conflict, decision, or draft message, and I will turn it into a cleaner next move.
         """
     }
 
@@ -111,27 +111,26 @@ enum LocalAdvisorFallback {
 
         if text.contains("text") || text.contains("message") || text.contains("reply") || text.contains("email") {
             return """
-            Pattern first: this needs controlled language, not more emotion.
+            Live pattern: this needs controlled language, not more emotion.
 
             1. State the fact without heat.
             2. Name the boundary, request, or next step.
-            3. End cleanly and stop over-explaining.
+            3. End cleanly. Do not defend it twice.
 
             Draft:
-            “Hey — I want to keep this simple. [fact]. What I need now is [boundary/request]. If that doesn’t work, I’ll step back and revisit later.”
+            "Hey, I want to keep this simple. [fact]. What I need now is [boundary/request]. If that does not work, I will step back and revisit later."
 
-            Bring me the exact situation and I’ll tailor it.
+            Send me the exact situation and I will tighten it.
             """
         }
 
         if text.contains("partner") || text.contains("friend") || text.contains("boss") || text.contains("coworker") || text.contains("relationship") {
             return """
-            Pattern first: this looks like a boundary problem disguised as a communication problem.
+            Live pattern: this is a boundary problem disguised as a communication problem.
 
             1. Separate what happened from how it felt.
             2. Decide the minimum standard you actually need.
             3. Say it once, calmly, without proving your case.
-            4. Watch behavior, not promises.
 
             What happened, exactly?
             """
@@ -139,26 +138,24 @@ enum LocalAdvisorFallback {
 
         if text.contains("anxious") || text.contains("overthinking") || text.contains("spiral") || text.contains("stuck") {
             return """
-            Pattern first: your cognition is outrunning your body.
+            Live pattern: your cognition is outrunning your body.
 
             1. Write the problem in one sentence.
             2. Name one thing you control in the next 20 minutes.
             3. Do the smallest decisive action before analyzing again.
-            4. Return to reflection only after movement.
 
             What are you trying to solve?
             """
         }
 
         return """
-        Pattern first: you do not need more force right now. You need a cleaner read.
+        Live pattern: you do not need more force right now. You need a cleaner read.
 
         1. Name the real pressure in one sentence.
         2. Strip the problem down to what is observable.
         3. Choose one move that reduces chaos today.
-        4. Let the next decision wait until after that move is complete.
 
-        Give me the exact situation, and I’ll sharpen it.
+        Give me the exact situation, and I will sharpen it.
         """
     }
 }

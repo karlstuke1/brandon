@@ -146,6 +146,7 @@ struct PremiumPersistedState: Codable {
     let dossierInsights: DossierInsightBundle?
     let chatMessages: [ChatMessageModel]
     let lastPremiumRefresh: Date?
+    let answerResidues: [AnswerResidue]?
 }
 
 extension PsychologyProfileModel {

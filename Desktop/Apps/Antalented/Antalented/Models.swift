@@ -53,6 +53,518 @@ struct QuestionModel: Identifiable, Codable {
     let category: QuestionCategory
 }
 
+struct AnswerResidue: Identifiable, Hashable, Codable {
+    var id = UUID()
+    let title: String
+    let subtitle: String
+    let symbolName: String
+    let colorHex: String
+    let categoryRawValue: String
+    let optionIndex: Int
+    let questionID: Int
+
+    var color: Color { Color(hex: colorHex) }
+    var category: QuestionCategory { QuestionCategory(rawValue: categoryRawValue) ?? .shadow }
+}
+
+struct ChoiceCardDescriptor: Hashable {
+    let eyebrow: String
+    let title: String
+    let subtitle: String
+    let residueTitle: String
+    let residueSubtitle: String
+    let symbolName: String
+    let accentHex: String
+
+    var accent: Color { Color(hex: accentHex) }
+}
+
+struct DecisionSignalProfile {
+    let categoryScores: [QuestionCategory: Int]
+    let assertiveCount: Int
+    let strategicCount: Int
+    let residues: [AnswerResidue]
+
+    static func from(answers: [Int], residues: [AnswerResidue]) -> DecisionSignalProfile {
+        var scores: [QuestionCategory: Int] = [:]
+        for (index, answer) in answers.enumerated() {
+            guard index < DataStore.shared.questions.count else { continue }
+            let question = DataStore.shared.questions[index]
+            scores[question.category, default: 0] += answer == 0 ? 2 : 1
+        }
+
+        return DecisionSignalProfile(
+            categoryScores: scores,
+            assertiveCount: answers.filter { $0 == 0 }.count,
+            strategicCount: answers.filter { $0 == 1 }.count,
+            residues: residues
+        )
+    }
+
+    var dominantCategory: QuestionCategory {
+        categoryScores.max(by: { $0.value < $1.value })?.key ?? .shadow
+    }
+
+    var dominantCategoryTitle: String {
+        switch dominantCategory {
+        case .machiavellian: return "Tactical leverage"
+        case .resilience: return "Pressure endurance"
+        case .cognition: return "Pattern cognition"
+        case .shadow: return "Hidden ambition"
+        }
+    }
+
+    var executionBiasTitle: String {
+        if assertiveCount > strategicCount { return "Direct pressure" }
+        if strategicCount > assertiveCount { return "Silent leverage" }
+        return "Balanced ambiguity"
+    }
+
+    var confidenceScore: Int {
+        let total = max(assertiveCount + strategicCount, 1)
+        let delta = abs(assertiveCount - strategicCount)
+        return min(96, 68 + Int((Double(delta) / Double(total)) * 22))
+    }
+
+    var stageReadouts: [String] {
+        let recent = residues.suffix(3).map(\.title).joined(separator: " • ")
+        return [
+            "Captured imprints: \(max(residues.count, 1))",
+            "Dominant signal: \(dominantCategoryTitle)",
+            "Execution bias: \(executionBiasTitle)",
+            recent.isEmpty ? "Trace field: calibrating" : "Latest traces: \(recent)",
+            "Convergence confidence: \(confidenceScore)%"
+        ]
+    }
+}
+
+enum ChoiceMetaFactory {
+    static func descriptor(for question: QuestionModel, optionIndex: Int) -> ChoiceCardDescriptor {
+        switch question.id {
+        case 1:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "OPEN RETALIATION",
+                title: "Make the cost public",
+                subtitle: "Hit fast, turn the room, and make deterrence visible.",
+                residueTitle: "Deterrence spike",
+                residueSubtitle: "public retaliation archived",
+                symbolName: "bolt.fill",
+                accentHex: "FF6A3D"
+            )
+            : makeDescriptor(
+                eyebrow: "QUIET DOSSIER",
+                title: "Bank leverage in silence",
+                subtitle: "Let evidence gather until timing does the damage for you.",
+                residueTitle: "Silent leverage",
+                residueSubtitle: "timed retaliation archived",
+                symbolName: "circle.hexagongrid.fill",
+                accentHex: "6FA6D8"
+            )
+        case 2:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "RESULTS FIRST",
+                title: "Permit the dirty tool",
+                subtitle: "If the objective matters enough, execution outranks purity.",
+                residueTitle: "Dirty instrument",
+                residueSubtitle: "results-over-purity archived",
+                symbolName: "bolt.fill",
+                accentHex: "FF6A3D"
+            )
+            : makeDescriptor(
+                eyebrow: "MASKED CONTEXT",
+                title: "Use morality tactically",
+                subtitle: "Principles stay in view, but context decides how rigid they are.",
+                residueTitle: "Context mask",
+                residueSubtitle: "contextual deception archived",
+                symbolName: "circle.hexagongrid.fill",
+                accentHex: "6FA6D8"
+            )
+        case 3:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "NON-NEGOTIABLE",
+                title: "Protect the human line",
+                subtitle: "Some thresholds stay fixed even when the math looks tempting.",
+                residueTitle: "Human anchor",
+                residueSubtitle: "human-priority archived",
+                symbolName: "bolt.fill",
+                accentHex: "FF6A3D"
+            )
+            : makeDescriptor(
+                eyebrow: "COLD CALCULUS",
+                title: "Choose scalable gain",
+                subtitle: "Take the asset if it multiplies survival beyond the moment.",
+                residueTitle: "Utility wager",
+                residueSubtitle: "resource-first calculus archived",
+                symbolName: "circle.hexagongrid.fill",
+                accentHex: "6FA6D8"
+            )
+        case 4:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "TOTAL CUT",
+                title: "Close the door cleanly",
+                subtitle: "Once trust breaks, access breaks with it.",
+                residueTitle: "Access revoked",
+                residueSubtitle: "betrayal cutoff archived",
+                symbolName: "bolt.fill",
+                accentHex: "FF6A3D"
+            )
+            : makeDescriptor(
+                eyebrow: "CONTROLLED DISTANCE",
+                title: "Study the weakness",
+                subtitle: "Keep the relationship only as adjusted leverage, not trust.",
+                residueTitle: "Weakness file",
+                residueSubtitle: "expectation reset archived",
+                symbolName: "circle.hexagongrid.fill",
+                accentHex: "6FA6D8"
+            )
+        case 5:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "INNER BUNKER",
+                title: "Retreat behind the wall",
+                subtitle: "Reduce noise, rebuild structure, then step back in.",
+                residueTitle: "Inner bunker",
+                residueSubtitle: "protective withdrawal archived",
+                symbolName: "shield.lefthalf.filled",
+                accentHex: "7CB2E3"
+            )
+            : makeDescriptor(
+                eyebrow: "FORWARD SURGE",
+                title: "Move while the system shakes",
+                subtitle: "Stability comes from motion before fear gets organized.",
+                residueTitle: "Forward surge",
+                residueSubtitle: "kinetic adaptation archived",
+                symbolName: "figure.run",
+                accentHex: "E9A63E"
+            )
+        case 6:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "HARDENED CORE",
+                title: "Harden into reserve",
+                subtitle: "Pain becomes armor when you refuse to leak it outward.",
+                residueTitle: "Hardened reserve",
+                residueSubtitle: "pain-armoring archived",
+                symbolName: "shield.lefthalf.filled",
+                accentHex: "7CB2E3"
+            )
+            : makeDescriptor(
+                eyebrow: "PAIN LENS",
+                title: "Turn pain into sight",
+                subtitle: "Suffering sharpens your read on illusions and weak structures.",
+                residueTitle: "Pain lens",
+                residueSubtitle: "illusion-sight archived",
+                symbolName: "figure.run",
+                accentHex: "E9A63E"
+            )
+        case 7:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "HARSH ERA",
+                title: "Claim the harder age",
+                subtitle: "Part of you trusts pressure more than comfort or ease.",
+                residueTitle: "Harsh era claim",
+                residueSubtitle: "adversity affinity archived",
+                symbolName: "shield.lefthalf.filled",
+                accentHex: "7CB2E3"
+            )
+            : makeDescriptor(
+                eyebrow: "NEXT ERA",
+                title: "Align with the next wave",
+                subtitle: "You orient toward what is coming, not what is gone.",
+                residueTitle: "Future alignment",
+                residueSubtitle: "future-pressure archived",
+                symbolName: "figure.run",
+                accentHex: "E9A63E"
+            )
+        case 8:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "SEALED ROOM",
+                title: "Seal the inner room",
+                subtitle: "Isolation clears interference and restores your own signal.",
+                residueTitle: "Private sanctuary",
+                residueSubtitle: "solitude recovery archived",
+                symbolName: "shield.lefthalf.filled",
+                accentHex: "7CB2E3"
+            )
+            : makeDescriptor(
+                eyebrow: "EXILE TRAINING",
+                title: "Train inside the exile",
+                subtitle: "Separation feels like preparation, not absence.",
+                residueTitle: "Exile training",
+                residueSubtitle: "solitude conditioning archived",
+                symbolName: "figure.run",
+                accentHex: "E9A63E"
+            )
+        case 9:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "PATTERN LOCK",
+                title: "Trust the hidden pattern",
+                subtitle: "Your mind catches structure before language fully forms.",
+                residueTitle: "Pattern lock",
+                residueSubtitle: "high-signal intuition archived",
+                symbolName: "waveform.path.ecg",
+                accentHex: "5FA9E3"
+            )
+            : makeDescriptor(
+                eyebrow: "SILENT SIGNAL",
+                title: "Conceal the pattern read",
+                subtitle: "You notice it, but you save disclosure for when it matters.",
+                residueTitle: "Silent signal",
+                residueSubtitle: "withheld pattern read archived",
+                symbolName: "cpu.fill",
+                accentHex: "CFA84D"
+            )
+        case 10:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "NIGHT OVERCLOCK",
+                title: "Let the mind run hot",
+                subtitle: "Darkness becomes an engine for plans, problems, and expansion.",
+                residueTitle: "Night overclock",
+                residueSubtitle: "nocturnal processing archived",
+                symbolName: "waveform.path.ecg",
+                accentHex: "5FA9E3"
+            )
+            : makeDescriptor(
+                eyebrow: "QUIET CHAMBER",
+                title: "Use the still hour",
+                subtitle: "Silence gives you cleaner thinking than agitation ever does.",
+                residueTitle: "Quiet chamber",
+                residueSubtitle: "stillness-first cognition archived",
+                symbolName: "cpu.fill",
+                accentHex: "CFA84D"
+            )
+        case 11:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "FELT SIGNAL",
+                title: "Move on felt direction",
+                subtitle: "If the pattern is clear enough, language can catch up later.",
+                residueTitle: "Intuition trigger",
+                residueSubtitle: "felt-sense commitment archived",
+                symbolName: "waveform.path.ecg",
+                accentHex: "5FA9E3"
+            )
+            : makeDescriptor(
+                eyebrow: "LOGIC LATTICE",
+                title: "Diagram it before moving",
+                subtitle: "You would rather model the mechanism than trust a hunch.",
+                residueTitle: "Logic lattice",
+                residueSubtitle: "structured analysis archived",
+                symbolName: "cpu.fill",
+                accentHex: "CFA84D"
+            )
+        case 12:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "MISREAD EDGE",
+                title: "Weaponize their misread",
+                subtitle: "If they call it weakness, let the lesson arrive later.",
+                residueTitle: "Calculated reveal",
+                residueSubtitle: "delayed correction archived",
+                symbolName: "waveform.path.ecg",
+                accentHex: "5FA9E3"
+            )
+            : makeDescriptor(
+                eyebrow: "ASSUMED CONSENT",
+                title: "Let the room assume",
+                subtitle: "Silence can be leverage when you do not rush to correct it.",
+                residueTitle: "Strategic silence",
+                residueSubtitle: "useful ambiguity archived",
+                symbolName: "cpu.fill",
+                accentHex: "CFA84D"
+            )
+        case 13:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "COLD ENGINE",
+                title: "Admit the cold engine",
+                subtitle: "Power sharpens when you stop pretending calculation is absent.",
+                residueTitle: "Cold engine",
+                residueSubtitle: "ruthless logic archived",
+                symbolName: "eye.trianglebadge.exclamationmark.fill",
+                accentHex: "FF704A"
+            )
+            : makeDescriptor(
+                eyebrow: "HIGHER HUNGER",
+                title: "Reveal the larger hunger",
+                subtitle: "Ambition cleans up when you stop shrinking it for others.",
+                residueTitle: "Higher hunger",
+                residueSubtitle: "unhidden ambition archived",
+                symbolName: "crown.fill",
+                accentHex: "D7B14D"
+            )
+        case 14:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "FEAR THRESHOLD",
+                title: "Let them fear the depth",
+                subtitle: "There is force in being accurately read as capable of consequence.",
+                residueTitle: "Fear threshold",
+                residueSubtitle: "capability exposure archived",
+                symbolName: "eye.trianglebadge.exclamationmark.fill",
+                accentHex: "FF704A"
+            )
+            : makeDescriptor(
+                eyebrow: "DISTANCE EXPOSED",
+                title: "Let them see the distance",
+                subtitle: "What looks cold may simply be altitude and reserve.",
+                residueTitle: "Distance exposed",
+                residueSubtitle: "detached self archived",
+                symbolName: "crown.fill",
+                accentHex: "D7B14D"
+            )
+        case 15:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "FRACTURE PROOF",
+                title: "Survive the break line",
+                subtitle: "Endurance is the power that stays when everything else strips away.",
+                residueTitle: "Fracture proof",
+                residueSubtitle: "endurance bias archived",
+                symbolName: "eye.trianglebadge.exclamationmark.fill",
+                accentHex: "FF704A"
+            )
+            : makeDescriptor(
+                eyebrow: "THEATER SIGHT",
+                title: "See through the theater",
+                subtitle: "Your sharpest edge is reading the real structure under the story.",
+                residueTitle: "Theater sight",
+                residueSubtitle: "illusion-break archived",
+                symbolName: "crown.fill",
+                accentHex: "D7B14D"
+            )
+        default:
+            return fallbackDescriptor(for: question.category, optionIndex: optionIndex)
+        }
+    }
+
+    static func residue(for question: QuestionModel, optionIndex: Int) -> AnswerResidue {
+        let descriptor = descriptor(for: question, optionIndex: optionIndex)
+        return AnswerResidue(
+            title: descriptor.residueTitle,
+            subtitle: descriptor.residueSubtitle,
+            symbolName: descriptor.symbolName,
+            colorHex: descriptor.accentHex,
+            categoryRawValue: question.category.rawValue,
+            optionIndex: optionIndex,
+            questionID: question.id
+        )
+    }
+
+    private static func makeDescriptor(
+        eyebrow: String,
+        title: String,
+        subtitle: String,
+        residueTitle: String,
+        residueSubtitle: String,
+        symbolName: String,
+        accentHex: String
+    ) -> ChoiceCardDescriptor {
+        ChoiceCardDescriptor(
+            eyebrow: eyebrow,
+            title: title,
+            subtitle: subtitle,
+            residueTitle: residueTitle,
+            residueSubtitle: residueSubtitle,
+            symbolName: symbolName,
+            accentHex: accentHex
+        )
+    }
+
+    private static func fallbackDescriptor(for category: QuestionCategory, optionIndex: Int) -> ChoiceCardDescriptor {
+        switch category {
+        case .machiavellian:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "DIRECT STRIKE",
+                title: "Overwhelm the field",
+                subtitle: "Assert power early and force the room to reorganize around you.",
+                residueTitle: "Fallback deterrence",
+                residueSubtitle: "public force archived",
+                symbolName: "bolt.fill",
+                accentHex: "FF6A3D"
+            )
+            : makeDescriptor(
+                eyebrow: "SILENT LEVERAGE",
+                title: "Let advantage compound",
+                subtitle: "Hold position, collect leverage, then move when the board is yours.",
+                residueTitle: "Fallback leverage",
+                residueSubtitle: "latent leverage archived",
+                symbolName: "circle.hexagongrid.fill",
+                accentHex: "6FA6D8"
+            )
+        case .resilience:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "INNER FORTRESS",
+                title: "Retreat to recalibrate",
+                subtitle: "Go inward, reduce noise, and rebuild your center before re-entry.",
+                residueTitle: "Fallback shelter",
+                residueSubtitle: "internal recovery archived",
+                symbolName: "shield.lefthalf.filled",
+                accentHex: "7CB2E3"
+            )
+            : makeDescriptor(
+                eyebrow: "ADAPTIVE SURGE",
+                title: "Move before fear settles",
+                subtitle: "Use momentum as medicine. Action becomes the stabilizer.",
+                residueTitle: "Fallback surge",
+                residueSubtitle: "forward adaptation archived",
+                symbolName: "figure.run",
+                accentHex: "E9A63E"
+            )
+        case .cognition:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "PATTERN INSTINCT",
+                title: "Trust the latent signal",
+                subtitle: "You act on shape recognition before language fully catches up.",
+                residueTitle: "Fallback pattern",
+                residueSubtitle: "intuition signal archived",
+                symbolName: "waveform.path.ecg",
+                accentHex: "5FA9E3"
+            )
+            : makeDescriptor(
+                eyebrow: "COLD ANALYSIS",
+                title: "Systematize before motion",
+                subtitle: "You would rather map the mechanism than act on a hunch.",
+                residueTitle: "Fallback logic",
+                residueSubtitle: "analytic signal archived",
+                symbolName: "cpu.fill",
+                accentHex: "CFA84D"
+            )
+        case .shadow:
+            return optionIndex == 0
+            ? makeDescriptor(
+                eyebrow: "HIDDEN WEAPON",
+                title: "Expose the ruthless contour",
+                subtitle: "Your power sharpens when you stop pretending softness is the whole truth.",
+                residueTitle: "Fallback contour",
+                residueSubtitle: "ruthless contour archived",
+                symbolName: "eye.trianglebadge.exclamationmark.fill",
+                accentHex: "FF704A"
+            )
+            : makeDescriptor(
+                eyebrow: "ASCENDANT SELF",
+                title: "Step toward the concealed self",
+                subtitle: "Ambition becomes clean once you stop apologizing for magnitude.",
+                residueTitle: "Fallback ambition",
+                residueSubtitle: "ambition contour archived",
+                symbolName: "crown.fill",
+                accentHex: "D7B14D"
+            )
+        }
+    }
+}
+
 // MARK: - Data Store
 
 class DataStore {
@@ -114,4 +626,3 @@ class DataStore {
         return archetypes.first!
     }
 }
-
