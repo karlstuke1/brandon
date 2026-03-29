@@ -241,13 +241,13 @@ final class InteractiveAdvisorService {
 
             switch message.role {
             case .user:
-                if let pendingUser, !pendingUser.isEmpty {
-                    turns.append("Open user context: \(pendingUser)")
+                if let currentPendingUser = pendingUser, !currentPendingUser.isEmpty {
+                    turns.append("Open user context: \(currentPendingUser)")
                 }
                 pendingUser = text
             case .assistant:
-                if let pendingUser, !pendingUser.isEmpty {
-                    turns.append("User asked: \(pendingUser)\nAssistant gave: \(text)")
+                if let currentPendingUser = pendingUser, !currentPendingUser.isEmpty {
+                    turns.append("User asked: \(currentPendingUser)\nAssistant gave: \(text)")
                     pendingUser = nil
                 } else {
                     turns.append("Assistant gave: \(text)")

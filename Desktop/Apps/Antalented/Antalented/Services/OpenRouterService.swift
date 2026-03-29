@@ -647,15 +647,15 @@ final class OpenRouterService {
             guard !compact.isEmpty else { continue }
 
             if message.role == "assistant" {
-                if let pendingUser, !pendingUser.isEmpty {
-                    turns.append("User asked: \(pendingUser)\nAssistant gave: \(compact)")
+                if let currentPendingUser = pendingUser, !currentPendingUser.isEmpty {
+                    turns.append("User asked: \(currentPendingUser)\nAssistant gave: \(compact)")
                     pendingUser = nil
                 } else {
                     turns.append("Assistant gave: \(compact)")
                 }
             } else {
-                if let pendingUser, !pendingUser.isEmpty {
-                    turns.append("Open user context: \(pendingUser)")
+                if let currentPendingUser = pendingUser, !currentPendingUser.isEmpty {
+                    turns.append("Open user context: \(currentPendingUser)")
                 }
                 pendingUser = compact
             }
