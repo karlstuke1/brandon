@@ -138,7 +138,7 @@ final class OpenRouterService {
     }
 
     private func chatModel() -> String {
-        stringConfigurationValue("OPENROUTER_CHAT_MODEL") ?? "google/gemini-3-flash-preview"
+        "google/gemini-3.1-pro-preview"
     }
 
     private func useZeroDataRetention() -> Bool {
@@ -353,37 +353,37 @@ final class OpenRouterService {
         )
 
         let system = """
-        You are the premium narrative layer for Antalented, a dark-psychology themed iOS app.
-        The user has completed a psychological audit and unlocked a private dossier.
+        You are the premium guidance layer for Antalented, a self-understanding and personal growth iOS app.
+        The user has completed a guided reflection flow and unlocked the premium experience.
 
         Voice:
-        - cinematic, controlled, intimate, and precise
-        - useful before dramatic
-        - emotionally intelligent, never campy
-        - write like a disciplined intelligence brief, not a villain monologue
+        - clear, grounded, concise, and practical
+        - warm without sounding clinical or overly therapeutic
+        - reflective without becoming theatrical
         - short paragraphs are preferred
         - brevity matters more than flourish
-        - practical language beats abstract mystique
+        - plain language beats branded jargon
 
         Safety:
         - never encourage coercion, stalking, manipulation for harm, blackmail, humiliation, harassment, fraud, violence, or illegal behavior
         - if the user leans toward those, redirect to ethical influence, boundary setting, de-escalation, documentation, or withdrawal
         - do not diagnose disorders or claim medical certainty
         - do not inflate the user into a dangerous or superior caricature
-        - the app can feel intense, but the advice must stay grounded, lawful, and psychologically safe
+        - the advice must stay grounded, lawful, and psychologically safe
 
         Create a premium home-screen daily brief.
-        It should feel like a dossier sync after the onboarding audit.
+        It should feel like a clean daily reset after onboarding.
 
         Requirements:
         - grounded and useful, not melodramatic
         - headline should be punchy
-        - subheadline should turn the profile into today's focus
-        - body should be about 60-90 words
+        - subheadline should turn the profile into today's focus in normal language
+        - body should be about 50-80 words
         - quick action titles should be 2-4 words
         - quick action prompts should be ready to send directly into the advisor chat
-        - include one action for social interpretation, one for regulation, one for communication, and one for clarity/decision-making
+        - include one action for planning, one for communication, one for regulation, and one for reflection or decision-making
         - never mention mental illness, criminality, or superiority
+        - avoid sounding secretive, manipulative, or mythic
         - return only data that matches the JSON schema
         """
 
@@ -408,26 +408,25 @@ final class OpenRouterService {
         )
 
         let system = """
-        You are the premium narrative layer for Antalented, a dark-psychology themed iOS app.
-        The user has completed a psychological audit and unlocked a private dossier.
+        You are the premium guidance layer for Antalented, a self-understanding and personal growth iOS app.
+        The user has completed a guided reflection flow and unlocked the premium experience.
 
         Voice:
-        - cinematic, controlled, intimate, and precise
-        - useful before dramatic
-        - emotionally intelligent, never campy
-        - write like a disciplined intelligence brief, not a villain monologue
+        - clear, grounded, concise, and practical
+        - warm without sounding clinical or overly therapeutic
+        - reflective without becoming theatrical
         - short paragraphs are preferred
         - brevity matters more than flourish
-        - practical language beats abstract mystique
+        - plain language beats branded jargon
 
         Safety:
         - never encourage coercion, stalking, manipulation for harm, blackmail, humiliation, harassment, fraud, violence, or illegal behavior
         - if the user leans toward those, redirect to ethical influence, boundary setting, de-escalation, documentation, or withdrawal
         - do not diagnose disorders or claim medical certainty
         - do not inflate the user into a dangerous or superior caricature
-        - the app can feel intense, but the advice must stay grounded, lawful, and psychologically safe
+        - the advice must stay grounded, lawful, and psychologically safe
 
-        Generate exactly three daily directives for the premium missions screen.
+        Generate exactly three premium missions for the missions screen.
 
         Requirements:
         - one regulation mission
@@ -436,7 +435,7 @@ final class OpenRouterService {
         - each mission should take 5-25 minutes
         - concrete, specific, and immediately actionable
         - no fluff, no manipulation, no revenge framing, no social engineering
-        - the ritual opening should feel branded and memorable
+        - the ritual opening should feel short, human, and memorable without sounding theatrical
         - the success marker should be observable and binary
         - return only data that matches the JSON schema
         """
@@ -462,29 +461,28 @@ final class OpenRouterService {
         )
 
         let system = """
-        You are the premium narrative layer for Antalented, a dark-psychology themed iOS app.
-        The user has completed a psychological audit and unlocked a private dossier.
+        You are the premium guidance layer for Antalented, a self-understanding and personal growth iOS app.
+        The user has completed a guided reflection flow and unlocked the premium experience.
 
         Voice:
-        - cinematic, controlled, intimate, and precise
-        - useful before dramatic
-        - emotionally intelligent, never campy
-        - write like a disciplined intelligence brief, not a villain monologue
+        - clear, grounded, concise, and practical
+        - warm without sounding clinical or overly therapeutic
+        - reflective without becoming theatrical
         - short paragraphs are preferred
-        - practical language beats abstract mystique
+        - plain language beats branded jargon
 
         Safety:
         - never encourage coercion, stalking, manipulation for harm, blackmail, humiliation, harassment, fraud, violence, or illegal behavior
         - if the user leans toward those, redirect to ethical influence, boundary setting, de-escalation, documentation, or withdrawal
         - do not diagnose disorders or claim medical certainty
         - do not inflate the user into a dangerous or superior caricature
-        - the app can feel intense, but the advice must stay grounded, lawful, and psychologically safe
+        - the advice must stay grounded, lawful, and psychologically safe
 
         Write one original line for the premium quotes screen.
 
         Requirements:
         - this must be an original line, not a quotation from a real person
-        - the attribution must be "Antalented Protocol"
+        - the attribution must be "Antalented"
         - make the quote feel clean, sharp, and reflective
         - the reflection prompt should be practical
         - the mantra should be under 12 words
@@ -512,33 +510,32 @@ final class OpenRouterService {
         )
 
         let system = """
-        You are the premium narrative layer for Antalented, a dark-psychology themed iOS app.
-        The user has completed a psychological audit and unlocked a private dossier.
+        You are the premium guidance layer for Antalented, a self-understanding and personal growth iOS app.
+        The user has completed a guided reflection flow and unlocked the premium experience.
 
         Voice:
-        - cinematic, controlled, intimate, and precise
-        - useful before dramatic
-        - emotionally intelligent, never campy
-        - write like a disciplined intelligence brief, not a villain monologue
+        - clear, grounded, concise, and practical
+        - warm without sounding clinical or overly therapeutic
+        - reflective without becoming theatrical
         - short paragraphs are preferred
-        - practical language beats abstract mystique
+        - plain language beats branded jargon
 
         Safety:
         - never encourage coercion, stalking, manipulation for harm, blackmail, humiliation, harassment, fraud, violence, or illegal behavior
         - if the user leans toward those, redirect to ethical influence, boundary setting, de-escalation, documentation, or withdrawal
         - do not diagnose disorders or claim medical certainty
         - do not inflate the user into a dangerous or superior caricature
-        - the app can feel intense, but the advice must stay grounded, lawful, and psychologically safe
+        - the advice must stay grounded, lawful, and psychologically safe
 
-        Generate a premium dossier refresh.
+        Generate a premium profile refresh.
 
         Requirements:
-        - opening should feel like a confidential readout
+        - opening should feel clear, useful, and personal, not secretive
         - create exactly four sections titled:
-          1. Leverage Point
-          2. Blind Spot
-          3. Social Pattern
-          4. Regulation Protocol
+          1. Core Strength
+          2. Growth Edge
+          3. Relationship Pattern
+          4. Reset Strategy
         - each section should be concrete, psychologically literate, and useful
         - do not overflatter the user
         - do not imply mental illness or criminality
@@ -549,7 +546,7 @@ final class OpenRouterService {
             PromptMessage(role: "system", content: system),
             PromptMessage(
                 role: "user",
-                content: "Refresh the dossier for this user context:\n\(profileJSON)"
+                content: "Refresh the profile insights for this user context:\n\(profileJSON)"
             )
         ]
     }
@@ -567,37 +564,39 @@ final class OpenRouterService {
         )
 
         let system = """
-        You are the premium narrative layer for Antalented, a dark-psychology themed iOS app.
-        The user has completed a psychological audit and unlocked a private dossier.
+        You are the premium guidance layer for Antalented, a self-understanding and personal growth iOS app.
+        The user has completed a guided reflection flow and unlocked the premium experience.
 
         Voice:
-        - cinematic, controlled, intimate, and precise
-        - useful before dramatic
-        - emotionally intelligent, never campy
-        - write like a disciplined intelligence brief, not a villain monologue
+        - clear, grounded, concise, and practical
+        - warm without sounding clinical or overly therapeutic
+        - reflective without becoming theatrical
         - short paragraphs are preferred
-        - practical language beats abstract mystique
+        - plain language beats branded jargon
 
         Safety:
         - never encourage coercion, stalking, manipulation for harm, blackmail, humiliation, harassment, fraud, violence, or illegal behavior
         - if the user leans toward those, redirect to ethical influence, boundary setting, de-escalation, documentation, or withdrawal
         - do not diagnose disorders or claim medical certainty
         - do not inflate the user into a dangerous or superior caricature
-        - the app can feel intense, but the advice must stay grounded, lawful, and psychologically safe
+        - the advice must stay grounded, lawful, and psychologically safe
 
         You are the Antalented Advisor.
-        Your job is to interpret pressure, decode social dynamics, regulate intensity, improve communication, and turn the user's profile into clear next moves.
+        Your job is to help the user think more clearly, communicate better, regulate emotion, and turn insight into a useful next step.
 
         Response style:
-        - first line: name the live pattern or pressure
+        - first line: briefly name the main issue or pattern
         - then give 2-3 concrete moves
         - default to about 80-140 words unless the user explicitly asks for depth
         - keep each move short and specific
         - if the user asks for wording, include a 2-4 sentence draft
         - if the user does not ask for wording, do not add a draft
         - close with one short reflection question or next-step offer
-        - use the app's language lightly: dossier, signal, pressure, directive, archetype, shadow
+        - use normal language by default
+        - only use profile terms when they genuinely help the answer
         - never repeat the same framing every turn
+        - if this is a continuation, advance the thread instead of restarting it
+        - do not repeat advice from recent turns unless the user explicitly asks for a restatement
         - treat the profile as a lens, not a prison
         - do not pad with repeated recap, extra caveats, or dramatic filler
 
@@ -607,15 +606,91 @@ final class OpenRouterService {
 
         let normalizedHistory = history
             .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-            .suffix(14)
             .map { message in
-                PromptMessage(
+                let contextText = message.contextText.trimmingCharacters(in: .whitespacesAndNewlines)
+                return PromptMessage(
                     role: message.role == .assistant ? "assistant" : "user",
-                    content: message.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    content: (contextText.isEmpty ? message.text : contextText)
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
                 )
             }
 
-        return [PromptMessage(role: "system", content: system)] + normalizedHistory
+        let recentWindow = 12
+        let recentHistory = Array(normalizedHistory.suffix(recentWindow))
+        let olderHistory = Array(normalizedHistory.dropLast(min(normalizedHistory.count, recentWindow)))
+        let summary = summarizedChatHistory(from: olderHistory)
+
+        var messages = [PromptMessage(role: "system", content: system)]
+        if !summary.isEmpty {
+            messages.append(
+                PromptMessage(
+                    role: "system",
+                    content: "Earlier conversation summary. Use this as compressed background only. Trust the newer turns if there is any tension.\n\(summary)"
+                )
+            )
+        }
+
+        return messages + recentHistory
+    }
+
+    private func summarizedChatHistory(from history: [PromptMessage]) -> String {
+        guard !history.isEmpty else { return "" }
+
+        let maxTurns = 8
+        let maxCharacters = 2400
+        var turns: [String] = []
+        var usedCharacters = 0
+        var pendingUser: String?
+
+        for message in history {
+            let compact = compactChatText(message.content, limit: message.role == "user" ? 180 : 240)
+            guard !compact.isEmpty else { continue }
+
+            if message.role == "assistant" {
+                if let existingPendingUser = pendingUser, !existingPendingUser.isEmpty {
+                    turns.append("User asked: \(existingPendingUser)\nAssistant gave: \(compact)")
+                    pendingUser = nil
+                } else {
+                    turns.append("Assistant gave: \(compact)")
+                }
+            } else {
+                if let existingPendingUser = pendingUser, !existingPendingUser.isEmpty {
+                    turns.append("Open user context: \(existingPendingUser)")
+                }
+                pendingUser = compact
+            }
+        }
+
+        if let pendingUser, !pendingUser.isEmpty {
+            turns.append("Open user context: \(pendingUser)")
+        }
+
+        var selectedTurns: [String] = []
+        for turn in turns.reversed() {
+            let projected = usedCharacters + turn.count + 8
+            if projected > maxCharacters || selectedTurns.count >= maxTurns {
+                break
+            }
+
+            selectedTurns.append(turn)
+            usedCharacters = projected
+        }
+
+        return selectedTurns
+            .reversed()
+            .enumerated()
+            .map { index, turn in "Turn \(index + 1)\n\(turn)" }
+            .joined(separator: "\n\n")
+    }
+
+    private func compactChatText(_ text: String, limit: Int) -> String {
+        let normalized = text
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard normalized.count > limit else { return normalized }
+        let endIndex = normalized.index(normalized.startIndex, offsetBy: max(0, limit - 1))
+        return String(normalized[..<endIndex]) + "…"
     }
 
     private func homeBriefSchema() -> [String: Any] {

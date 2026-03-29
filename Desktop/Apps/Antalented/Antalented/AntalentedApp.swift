@@ -9,12 +9,14 @@ import SwiftUI
 
 @main
 struct AntalentedApp: App {
-     @StateObject private var appState = AppState()
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var appState = AppState()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(appState)
+                .environmentObject(appState.subscriptionStore)
                 .preferredColorScheme(.dark)
                 .task {
                     #if DEBUG
@@ -34,6 +36,11 @@ struct AntalentedApp: App {
                         )
                     }
                     #endif
+
+                    appState.handleScenePhaseChange(scenePhase)
+                }
+                .onChange(of: scenePhase) { _, newPhase in
+                    appState.handleScenePhaseChange(newPhase)
                 }
         }
     }
