@@ -11,122 +11,52 @@ struct SelfieCaptureView: View {
     @State private var isPreparingPreview = false
 
     var body: some View {
-        ZStack {
-            if let image = capturedImage {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .ignoresSafeArea()
-                    .overlay(Color.black.opacity(0.40))
+        GeometryReader { geo in
+            let frameWidth = min(geo.size.width * 0.78, 360)
+            let frameHeight = frameWidth * 1.25
 
-                AnimatedFacePointCloudView(
-                    pointCloud: previewPointCloud,
-                    mode: isPreparingPreview ? .loading : .observe,
-                    accentColor: .theme.frost,
-                    secondaryColor: .theme.gold,
-                    intensity: 1.0
-                )
-                .frame(maxWidth: 420, maxHeight: 520)
-                .opacity(0.58)
-            } else {
-                CameraPreview(session: cameraService.session)
-                    .ignoresSafeArea()
-
+            ZStack {
                 QuestionSceneBackgroundView(
                     descriptor: .onboarding(page: 0),
                     pointCloud: nil,
                     phase: .idle,
-                    eventToken: 0
+                    eventToken: capturedImage == nil ? 0 : 1
                 )
-                .opacity(0.18)
-            }
+                .ignoresSafeArea()
 
-            VStack {
-                if capturedImage == nil && errorMessage == nil {
-                    VStack(spacing: 10) {
-                        Text("REVEAL YOUR FACE")
-                            .style(.headline)
-                            .foregroundColor(.theme.white)
-                            .padding(.top, 60)
+                Color.black.opacity(0.36).ignoresSafeArea()
 
-                        Text("The system will turn your features into live geometry.")
-                            .style(.caption)
-                            .foregroundColor(.theme.smoke)
-                    }
+                VStack(spacing: 0) {
+                    topStatus
+                        .frame(height: 96)
 
-                    Spacer()
-                } else {
-                    Spacer()
+                    Spacer(minLength: 24)
+
+                    captureFrame(width: frameWidth, height: frameHeight)
+
+                    Spacer(minLength: 24)
+
+                    bottomDock
+                        .frame(height: 132)
                 }
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
 
-                if capturedImage == nil {
-                    Button(action: capturePhoto) {
-                        ZStack {
-                            Circle()
-                                .stroke(Color.theme.white, lineWidth: 4)
-                                .frame(width: 82, height: 82)
-
-                            Circle()
-                                .fill(Color.theme.white.opacity(0.88))
-                                .frame(width: 70, height: 70)
-                        }
+                if let error = errorMessage {
+                    VStack {
+                        Text(error)
+                            .foregroundColor(.red)
+                            .padding()
+                            .background(Color.black.opacity(0.8))
+                            .cornerRadius(10)
+                        Spacer()
                     }
-                    .padding(.bottom, 50)
-                } else {
-                    VStack(spacing: 18) {
-                        if isPreparingPreview {
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                    .tint(.theme.gold)
-                                Text("Mapping facial landmarks...")
-                                    .style(.caption)
-                                    .foregroundColor(.theme.bone)
-                            }
+                    .padding(.top, 60)
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                            errorMessage = nil
                         }
-
-                        HStack(spacing: 24) {
-                            Button("RETAKE") {
-                                withAnimation {
-                                    capturedImage = nil
-                                    previewPointCloud = nil
-                                }
-                                cameraService.start()
-                            }
-                            .font(.headline)
-                            .foregroundColor(.theme.white)
-
-                            Button("ANALYZE") {
-                                startAnalysis()
-                            }
-                            .font(.headline)
-                            .foregroundColor(.theme.gold)
-                            .padding(.horizontal, 30)
-                            .padding(.vertical, 12)
-                            .background(Color.theme.white.opacity(0.12))
-                            .cornerRadius(20)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 20)
-                                    .stroke(Color.theme.gold, lineWidth: 1)
-                            )
-                        }
-                    }
-                    .padding(.bottom, 50)
-                }
-            }
-
-            if let error = errorMessage {
-                VStack {
-                    Text(error)
-                        .foregroundColor(.red)
-                        .padding()
-                        .background(Color.black.opacity(0.8))
-                        .cornerRadius(10)
-                    Spacer()
-                }
-                .padding(.top, 60)
-                .onAppear {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                        errorMessage = nil
                     }
                 }
             }
@@ -137,6 +67,107 @@ struct SelfieCaptureView: View {
         .onDisappear {
             cameraService.stop()
         }
+    }
+
+    private var topStatus: some View {
+        VStack(spacing: 10) {
+            Text(capturedImage == nil ? "Take one clear selfie" : "Preview your visual profile")
+                .style(.headline)
+                .foregroundColor(.theme.white)
+
+            Text(capturedImage == nil
+                 ? "Center your face in the frame. Used for the visual profile."
+                 : (isPreparingPreview ? "Mapping facial landmarks..." : "Your photo and landmarks are ready for the analysis bridge."))
+                .style(.caption)
+                .foregroundColor(.theme.smoke)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func captureFrame(width: CGFloat, height: CGFloat) -> some View {
+        ZStack {
+            if let image = capturedImage {
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: width, height: height)
+                    .clipped()
+                    .overlay(Color.black.opacity(0.28))
+            } else {
+                CameraPreview(session: cameraService.session)
+                    .frame(width: width, height: height)
+                    .clipped()
+                    .overlay(Color.black.opacity(0.14))
+            }
+
+            RoundedRectangle(cornerRadius: 28)
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+
+            RoundedRectangle(cornerRadius: 28)
+                .inset(by: 16)
+                .stroke(Color.theme.gold.opacity(0.32), style: StrokeStyle(lineWidth: 1.2, dash: [8, 8]))
+
+            AnimatedFacePointCloudView(
+                pointCloud: previewPointCloud,
+                mode: isPreparingPreview ? .loading : .observe,
+                accentColor: .theme.frost,
+                secondaryColor: .theme.gold,
+                intensity: 1.0
+            )
+            .frame(width: width * 0.92, height: height * 0.92)
+            .opacity(capturedImage == nil ? 0.14 : 0.58)
+        }
+        .frame(width: width, height: height)
+        .background(Color.theme.obsidian.opacity(0.82))
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .shadow(color: Color.black.opacity(0.28), radius: 20, y: 16)
+    }
+
+    private var bottomDock: some View {
+        VStack(spacing: 16) {
+            if capturedImage == nil {
+                Button(action: capturePhoto) {
+                    ZStack {
+                        Circle()
+                            .stroke(Color.theme.white, lineWidth: 4)
+                            .frame(width: 82, height: 82)
+
+                        Circle()
+                            .fill(Color.theme.white.opacity(0.88))
+                            .frame(width: 70, height: 70)
+                    }
+                }
+                .buttonStyle(.plain)
+            } else {
+                HStack(spacing: 18) {
+                    Button("Retake") {
+                        withAnimation {
+                            capturedImage = nil
+                            previewPointCloud = nil
+                        }
+                        cameraService.start()
+                    }
+                    .font(.headline)
+                    .foregroundColor(.theme.white)
+
+                    Button("Continue") {
+                        startAnalysis()
+                    }
+                    .font(.headline)
+                    .foregroundColor(.theme.gold)
+                    .padding(.horizontal, 30)
+                    .padding(.vertical, 12)
+                    .background(Color.theme.white.opacity(0.12))
+                    .cornerRadius(20)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20)
+                            .stroke(Color.theme.gold, lineWidth: 1)
+                    )
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func configureCamera() {

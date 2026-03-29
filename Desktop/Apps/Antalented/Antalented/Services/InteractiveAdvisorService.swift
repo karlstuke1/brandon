@@ -83,20 +83,37 @@ final class InteractiveAdvisorService {
         missionComplete: Bool,
         history: [ChatMessageModel]
     ) async throws -> AdvisorTurnEnvelope {
-        let payload = try await callStructured(
-            messages: try buildTurnMessages(
-                profile: profile,
-                streak: streak,
-                missionComplete: missionComplete,
-                history: history
-            ),
-            schemaName: "advisor_live_dossier_turn",
-            schema: advisorTurnSchema(),
-            userId: userId,
-            temperature: 0.82
-        )
+        do {
+            let payload = try await callStructured(
+                messages: try buildTurnMessages(
+                    profile: profile,
+                    streak: streak,
+                    missionComplete: missionComplete,
+                    history: history
+                ),
+                schemaName: "advisor_live_dossier_turn",
+                schema: advisorTurnSchema(),
+                userId: userId,
+                temperature: 0.82
+            )
 
-        return try decodeTurnEnvelope(from: payload)
+            return try decodeTurnEnvelope(from: payload)
+        } catch InteractiveAdvisorError.notConfigured {
+            throw InteractiveAdvisorError.notConfigured
+        } catch {
+            let plainText = try await callPlainText(
+                messages: try buildPlainTurnMessages(
+                    profile: profile,
+                    streak: streak,
+                    missionComplete: missionComplete,
+                    history: history
+                ),
+                userId: userId,
+                temperature: 0.82
+            )
+
+            return plainTextEnvelope(from: plainText)
+        }
     }
 
     private func buildTurnMessages(
@@ -105,21 +122,12 @@ final class InteractiveAdvisorService {
         missionComplete: Bool,
         history: [ChatMessageModel]
     ) throws -> [PromptMessage] {
-        let compactedHistory = compactHistoryContext(from: history)
-
-        let envelope = SessionEnvelope(
+        let contextJSON = try sessionContextJSON(
             profile: profile,
-            runtime: RuntimeMeta(
-                timezone: TimeZone.current.identifier,
-                streak: streak,
-                missionComplete: missionComplete
-            ),
-            historySummary: compactedHistory.summary,
-            history: compactedHistory.recent,
-            latestUserMessage: compactedHistory.latestUserMessage
+            streak: streak,
+            missionComplete: missionComplete,
+            history: history
         )
-
-        let contextJSON = try String(decoding: encoder.encode(envelope), as: UTF8.self)
 
         let system = """
         You are the Antalented Live Dossier engine.
@@ -209,6 +217,70 @@ final class InteractiveAdvisorService {
             PromptMessage(role: "system", content: system),
             PromptMessage(role: "user", content: user)
         ]
+    }
+
+    private func buildPlainTurnMessages(
+        profile: PsychologyProfileModel,
+        streak: Int,
+        missionComplete: Bool,
+        history: [ChatMessageModel]
+    ) throws -> [PromptMessage] {
+        let contextJSON = try sessionContextJSON(
+            profile: profile,
+            streak: streak,
+            missionComplete: missionComplete,
+            history: history
+        )
+
+        let system = """
+        You are the Antalented AI advisor.
+
+        Reply in plain natural language, not JSON.
+
+        Requirements:
+        - answer the latest user message directly
+        - keep it concise, practical, and broad
+        - advance the existing thread instead of restarting it
+        - if the user asks for a draft, give exact wording they can send
+        - avoid manipulative, coercive, illegal, or grandiose advice
+        - no markdown tables
+        - short paragraphs or a short list are fine
+        """
+
+        let user = """
+        Use this session context JSON. The final history item is the newest user message.
+
+        SESSION CONTEXT JSON:
+        \(contextJSON)
+        """
+
+        return [
+            PromptMessage(role: "system", content: system),
+            PromptMessage(role: "user", content: user)
+        ]
+    }
+
+    private func sessionContextJSON(
+        profile: PsychologyProfileModel,
+        streak: Int,
+        missionComplete: Bool,
+        history: [ChatMessageModel]
+    ) throws -> String {
+        let compactedHistory = compactHistoryContext(from: history)
+
+        let envelope = SessionEnvelope(
+            profile: profile,
+            runtime: RuntimeMeta(
+                timezone: TimeZone.current.identifier,
+                streak: streak,
+                missionComplete: missionComplete
+            ),
+            historySummary: compactedHistory.summary,
+            history: compactedHistory.recent,
+            latestUserMessage: compactedHistory.latestUserMessage
+        )
+
+        return try String(decoding: encoder.encode(envelope), as: UTF8.self)
     }
 
     private func compactHistoryContext(from history: [ChatMessageModel]) -> CompactedHistoryContext {
@@ -604,6 +676,32 @@ final class InteractiveAdvisorService {
         return try JSONSerialization.jsonObject(with: data)
     }
 
+    private func callPlainText(
+        messages: [PromptMessage],
+        userId: String,
+        temperature: Double = 0.82
+    ) async throws -> String {
+        var body: [String: Any] = [
+            "model": structuredModel(),
+            "messages": messages.map(\.dictionary),
+            "temperature": temperature,
+            "user": userId,
+            "provider": [
+                "allow_fallbacks": true,
+                "require_parameters": true
+            ]
+        ]
+
+        if useZeroDataRetention() {
+            body["zdr"] = true
+        }
+
+        let json = try await performJSONRequest(body: body)
+        return try messageContentString(
+            from: (json["choices"] as? [[String: Any]])?.first?["message"]
+        )
+    }
+
     private func performJSONRequest(body: [String: Any]) async throws -> [String: Any] {
         let request = try makeOpenRouterRequest(body: body)
         let (data, response) = try await session.data(for: request)
@@ -791,5 +889,24 @@ final class InteractiveAdvisorService {
         }
 
         return trimmed
+    }
+
+    private func plainTextEnvelope(from rawText: String) -> AdvisorTurnEnvelope {
+        let cleaned = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let transcript = compactSummaryText(cleaned, limit: 220)
+
+        return AdvisorTurnEnvelope(
+            transcript: transcript,
+            sessionBadge: "AI ADVISOR",
+            statusLine: "Live reply",
+            composerPlaceholder: "Ask a follow-up",
+            blocks: [
+                AdvisorFeedBlock(
+                    type: .assistantMessage,
+                    body: cleaned,
+                    accentHex: "FF4500"
+                )
+            ]
+        )
     }
 }

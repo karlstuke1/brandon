@@ -18,6 +18,8 @@ struct ResultRevealView: View {
     @State private var cardSymbol = false
     @State private var cardText = false
     @State private var showButtons = false
+    @State private var canSkipSequence = false
+    @State private var sequenceGeneration = 0
 
     var archetype: ArchetypeModel? {
         appState.calculatedArchetype
@@ -169,31 +171,24 @@ struct ResultRevealView: View {
                     .rotation3DEffect(.degrees(5), axis: (x: 0, y: 1, z: 0))
                     .padding(.bottom, 20)
 
-                    if showButtons {
-                        HStack(spacing: 16) {
-                            Button(action: {}) {
-                                Text("Share Archetype")
-                                    .style(.body)
-                                    .foregroundColor(.theme.bone)
-                                    .padding(.vertical, 16)
-                                    .padding(.horizontal, 24)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12)
-                                            .stroke(Color.theme.bone, lineWidth: 1)
-                                    )
-                            }
+                    if canSkipSequence && !showButtons {
+                        Text("Tap anywhere to skip")
+                            .style(.caption)
+                            .foregroundColor(.theme.ash)
+                            .padding(.bottom, 12)
+                    }
 
-                            Button(action: { appState.finishReveal() }) {
-                                Text("View Full Dossier")
-                                    .style(.bodyEmphasis)
-                                    .foregroundColor(.white)
-                                    .padding(.vertical, 16)
-                                    .padding(.horizontal, 24)
-                                    .background(
-                                        LinearGradient(colors: [.theme.blood, .theme.ember], startPoint: .leading, endPoint: .trailing)
-                                    )
-                                    .cornerRadius(12)
-                            }
+                    if showButtons {
+                        Button(action: { appState.finishReveal() }) {
+                            Text("Open My Dossier")
+                                .style(.bodyEmphasis)
+                                .foregroundColor(.white)
+                                .padding(.vertical, 16)
+                                .padding(.horizontal, 24)
+                                .background(
+                                    LinearGradient(colors: [.theme.blood, .theme.ember], startPoint: .leading, endPoint: .trailing)
+                                )
+                                .cornerRadius(12)
                         }
                         .transition(.opacity)
                     }
@@ -206,6 +201,11 @@ struct ResultRevealView: View {
         }
         .onDisappear {
             timer?.invalidate()
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard canSkipSequence, !showButtons else { return }
+            completeSequence()
         }
     }
 
@@ -223,6 +223,8 @@ struct ResultRevealView: View {
         cardSymbol = false
         cardText = false
         showButtons = false
+        canSkipSequence = false
+        sequenceGeneration += 1
 
         Haptics.shared.notify(.success)
 
@@ -233,12 +235,16 @@ struct ResultRevealView: View {
     }
 
     private func handleTimeline() {
-        if timeElapsed >= 1.2 && !showThreatLevel {
+        if timeElapsed >= 0.8 && !canSkipSequence {
+            canSkipSequence = true
+        }
+
+        if timeElapsed >= 0.45 && !showThreatLevel {
             withAnimation { showThreatLevel = true }
         }
 
-        if timeElapsed >= 1.5 && timeElapsed <= 2.7 {
-            let progress = (timeElapsed - 1.5) / 1.2
+        if timeElapsed >= 0.6 && timeElapsed <= 1.4 {
+            let progress = (timeElapsed - 0.6) / 0.8
             let target = archetype?.threatLevel ?? 88
             let current = Int(Double(target) * progress)
             if current > displayScore {
@@ -248,51 +254,70 @@ struct ResultRevealView: View {
             }
         }
 
-        if timeElapsed >= 2.8 && displayScore < (archetype?.threatLevel ?? 88) {
+        if timeElapsed >= 1.45 && displayScore < (archetype?.threatLevel ?? 88) {
             displayScore = archetype?.threatLevel ?? 88
             Haptics.shared.dramaticRumble()
         }
 
-        if timeElapsed >= 3.15 && !showLine {
+        if timeElapsed >= 1.35 && !showLine {
             withAnimation { showLine = true }
         }
 
-        if timeElapsed >= 3.45 && !showName {
+        if timeElapsed >= 1.55 && !showName {
             showName = true
             typewriterName()
         }
 
-        if timeElapsed >= 4.0 && !showSubtitle {
+        if timeElapsed >= 1.82 && !showSubtitle {
             showSubtitle = true
             typewriterSubtitle()
         }
 
-        if timeElapsed >= 4.6 && !showCard {
+        if timeElapsed >= 1.95 && !showCard {
             withAnimation { showCard = true }
         }
 
-        if timeElapsed >= 4.95 && !cardFill {
+        if timeElapsed >= 2.08 && !cardFill {
             withAnimation { cardFill = true }
         }
 
-        if timeElapsed >= 5.25 && !cardSymbol {
+        if timeElapsed >= 2.22 && !cardSymbol {
             withAnimation { cardSymbol = true }
         }
 
-        if timeElapsed >= 5.55 && !cardText {
+        if timeElapsed >= 2.38 && !cardText {
             withAnimation { cardText = true }
         }
 
-        if timeElapsed >= 6.35 && !showButtons {
+        if timeElapsed >= 2.6 && !showButtons {
             withAnimation { showButtons = true }
             timer?.invalidate()
         }
     }
 
+    private func completeSequence() {
+        timer?.invalidate()
+        sequenceGeneration += 1
+        displayScore = archetype?.threatLevel ?? 88
+        showThreatLevel = true
+        showLine = true
+        showName = true
+        nameText = archetype?.name.uppercased() ?? ""
+        showSubtitle = true
+        subtitleText = archetype?.subtitle ?? ""
+        showCard = true
+        cardFill = true
+        cardSymbol = true
+        cardText = true
+        showButtons = true
+    }
+
     private func typewriterName() {
         let name = archetype?.name.uppercased() ?? ""
+        let generation = sequenceGeneration
         for (index, char) in name.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.035) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.018) {
+                guard generation == sequenceGeneration else { return }
                 nameText.append(char)
             }
         }
@@ -300,8 +325,10 @@ struct ResultRevealView: View {
 
     private func typewriterSubtitle() {
         let subtitle = archetype?.subtitle ?? ""
+        let generation = sequenceGeneration
         for (index, char) in subtitle.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.022) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 0.012) {
+                guard generation == sequenceGeneration else { return }
                 subtitleText.append(char)
             }
         }

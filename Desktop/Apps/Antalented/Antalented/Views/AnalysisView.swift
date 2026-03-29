@@ -2,18 +2,17 @@ import SwiftUI
 
 private enum AnalysisStage: Int, CaseIterable {
     case ingest
-    case correlate
     case synthesize
-    case anomaly
     case compile
 
     var title: String {
         switch self {
-        case .ingest: return "Initiating Dossier Scan"
-        case .correlate: return "Cross-Referencing Pressure Signals"
-        case .synthesize: return "Merging Face + Choice Lattice"
-        case .anomaly: return "Anomaly Check"
-        case .compile: return "Compiling Psychological Dossier"
+        case .ingest:
+            return "Initiating Dossier Scan"
+        case .synthesize:
+            return "Merging Face + Choice Lattice"
+        case .compile:
+            return "Compiling Psychological Dossier"
         }
     }
 
@@ -21,26 +20,22 @@ private enum AnalysisStage: Int, CaseIterable {
         switch self {
         case .ingest:
             return "Decision residues are being stabilized into machine-readable traces."
-        case .correlate:
-            return "The system is checking which pressure pattern dominates under load."
         case .synthesize:
             return "Self-image geometry is being fused with your response style."
-        case .anomaly:
-            return "Rare-structure markers are being verified against the live profile."
         case .compile:
-            return "The final dossier package is locking before reveal."
+            return "The final dossier package is locking before the reveal."
         }
     }
 }
 
 struct AnalysisView: View {
     @EnvironmentObject var appState: AppState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var timeElapsed: Double = 0
     @State private var timer: Timer?
+    @State private var didAutoAdvance = false
 
-    private let totalDuration: Double = 9.4
+    private let totalDuration: Double = 3.2
 
     private var profile: DecisionSignalProfile {
         appState.decisionProfile
@@ -52,11 +47,12 @@ struct AnalysisView: View {
 
     private var stage: AnalysisStage {
         switch timeElapsed {
-        case ..<1.6: return .ingest
-        case ..<3.7: return .correlate
-        case ..<5.9: return .synthesize
-        case ..<7.8: return .anomaly
-        default: return .compile
+        case ..<1.0:
+            return .ingest
+        case ..<2.2:
+            return .synthesize
+        default:
+            return .compile
         }
     }
 
@@ -64,9 +60,9 @@ struct AnalysisView: View {
         switch stage {
         case .ingest:
             return .intro
-        case .correlate, .synthesize:
+        case .synthesize:
             return .idle
-        case .anomaly, .compile:
+        case .compile:
             return .answerSelected
         }
     }
@@ -77,10 +73,8 @@ struct AnalysisView: View {
         switch stage {
         case .ingest:
             return .loading
-        case .correlate, .synthesize:
+        case .synthesize:
             return .observe
-        case .anomaly:
-            return .anomaly
         case .compile:
             return .answerSelected
         }
@@ -91,23 +85,16 @@ struct AnalysisView: View {
     }
 
     private var scannerSecondary: Color {
-        switch stage {
-        case .anomaly:
-            return .theme.ember
-        case .compile:
-            return .theme.gold
-        default:
-            return .theme.ember
-        }
+        stage == .compile ? .theme.gold : .theme.ember
     }
 
     private var statusTitle: String {
-        progress >= 1 ? "RARE ARCHETYPE DETECTED" : stage.title.uppercased()
+        progress >= 1 ? "PROFILE READY" : stage.title.uppercased()
     }
 
     private var statusSubtitle: String {
         progress >= 1
-            ? "Top \(appState.calculatedArchetype?.rarityPercentile ?? "0.3%") psychological profile"
+            ? "The read is stable. Moving to your locked preview."
             : stage.subtitle
     }
 
@@ -115,22 +102,19 @@ struct AnalysisView: View {
         let traces = appState.answerResidues.suffix(2).map { $0.title.uppercased() }
         let traceLine = traces.isEmpty ? "TRACE FIELD: CALIBRATING" : "LATEST TRACES: \(traces.joined(separator: " // "))"
         let faceLine = appState.facePointCloud == nil ? "FACE LATTICE: PROCEDURAL FALLBACK" : "FACE LATTICE: SELFIE LOCKED"
-        let archetypeLine = appState.calculatedArchetype?.rarityPercentile.uppercased() ?? "RUNNING"
 
         return [
             "DECISION NODES PARSED: \(max(appState.quizAnswers.count, 1))/\(DataStore.shared.questions.count)",
             "RESIDUE CAPTURE: \(appState.answerResidues.count) STABLE",
             "DOMINANT VECTOR: \(profile.dominantCategoryTitle.uppercased())",
-            "EXECUTION BIAS: \(profile.executionBiasTitle.uppercased())",
             traceLine,
             faceLine,
-            "CONFIDENCE SCORE: \(profile.confidenceScore)%",
-            "RARITY CHECK: \(archetypeLine)"
+            "CONFIDENCE SCORE: \(profile.confidenceScore)%"
         ]
     }
 
     private var activeReadout: String {
-        let index = min(Int(timeElapsed / 0.95), diagnosticReadouts.count - 1)
+        let index = min(Int(timeElapsed / 0.55), diagnosticReadouts.count - 1)
         return diagnosticReadouts[index]
     }
 
@@ -176,28 +160,6 @@ struct AnalysisView: View {
 
                 progressBar
 
-                if progress >= 1 {
-                    Button(action: {
-                        appState.completeAnalysis()
-                    }) {
-                        Text("Unlock Your Dossier")
-                            .style(.bodyEmphasis)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(
-                                LinearGradient(
-                                    colors: [.theme.blood, .theme.ember],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .cornerRadius(12)
-                    }
-                    .padding(.horizontal, 32)
-                    .padding(.top, 8)
-                }
-
                 Spacer()
             }
             .padding(.bottom, 28)
@@ -225,7 +187,7 @@ struct AnalysisView: View {
                 mode: pointCloudMode,
                 accentColor: scannerAccent,
                 secondaryColor: scannerSecondary,
-                intensity: stage == .anomaly ? 1.35 : 1.0,
+                intensity: stage == .compile ? 1.18 : 1.0,
                 eventToken: Int(timeElapsed * 10),
                 showsConnections: true
             )
@@ -258,25 +220,30 @@ struct AnalysisView: View {
 
             Text("\(Int(progress * 100))%")
                 .style(.monoData)
-                .foregroundColor(.theme.ash)
+                .foregroundColor(progress >= 1 ? .theme.gold : .theme.ash)
         }
     }
 
     private func startTimer() {
+        didAutoAdvance = false
+        stopTimer()
         timeElapsed = 0
         Haptics.shared.notify(.success)
 
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
             timeElapsed += 0.1
 
-            if abs(timeElapsed - 1.6) < 0.05 { Haptics.shared.play(.medium) }
-            if abs(timeElapsed - 3.7) < 0.05 { Haptics.shared.play(.medium) }
-            if abs(timeElapsed - 5.9) < 0.05 { Haptics.shared.play(.heavy) }
-            if abs(timeElapsed - 7.8) < 0.05 { Haptics.shared.play(.heavy) }
+            if abs(timeElapsed - 1.0) < 0.05 { Haptics.shared.play(.medium) }
+            if abs(timeElapsed - 2.2) < 0.05 { Haptics.shared.play(.heavy) }
 
             if progress >= 1 {
                 stopTimer()
                 Haptics.shared.dramaticRumble()
+                guard !didAutoAdvance else { return }
+                didAutoAdvance = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                    appState.completeAnalysis()
+                }
             }
         }
     }
@@ -298,11 +265,11 @@ private struct AnalysisScannerOverlay: View {
 
     private var scanOffset: CGFloat {
         if reduceMotion { return 0 }
-        return CGFloat(sin(timeElapsed * 1.35)) * 112
+        return CGFloat(sin(timeElapsed * 1.8)) * 96
     }
 
-    private var anomalyPulse: CGFloat {
-        guard stage == .anomaly || stage == .compile || progress >= 1 else { return 0 }
+    private var compilePulse: CGFloat {
+        guard stage == .compile || progress >= 1 else { return 0 }
         if reduceMotion { return 0.04 }
         return CGFloat((sin(timeElapsed * 5.8) * 0.5 + 0.5) * 0.10)
     }
@@ -314,14 +281,14 @@ private struct AnalysisScannerOverlay: View {
                 .frame(width: 224, height: 224)
 
             Circle()
-                .stroke(secondary.opacity(stage == .anomaly ? 0.30 : 0.18), lineWidth: 1.2)
+                .stroke(secondary.opacity(0.24), lineWidth: 1.2)
                 .frame(width: 258, height: 258)
-                .scaleEffect(1 + anomalyPulse)
+                .scaleEffect(1 + compilePulse)
 
             Circle()
                 .stroke(secondary.opacity(stage == .compile || progress >= 1 ? 0.16 : 0), lineWidth: 4)
                 .frame(width: 284, height: 284)
-                .scaleEffect(1 + anomalyPulse * 1.8)
+                .scaleEffect(1 + compilePulse * 1.8)
 
             Rectangle()
                 .fill(accent.opacity(0.10))

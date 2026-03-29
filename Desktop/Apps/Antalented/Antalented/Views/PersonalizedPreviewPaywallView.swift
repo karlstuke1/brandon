@@ -15,6 +15,7 @@ struct PersonalizedPreviewPaywallView: View {
     @State private var showHero = false
     @State private var showModules = false
     @State private var showPlans = false
+    @State private var isUnlocking = false
 
     private var calibration: CalibrationProfileSnapshot {
         CalibrationProfileSnapshot.load()
@@ -34,6 +35,13 @@ struct PersonalizedPreviewPaywallView: View {
         }
 
         return nil
+    }
+
+    private var ctaTitle: String {
+        if isUnlocking || subscriptionStore.isPurchasing {
+            return "Processing..."
+        }
+        return subscriptionStore.ctaTitle(for: selectedPlan.storePlan)
     }
 
     var body: some View {
@@ -58,7 +66,7 @@ struct PersonalizedPreviewPaywallView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
-                .padding(.bottom, 44)
+                .padding(.bottom, 220)
             }
         }
         .onAppear {
@@ -79,6 +87,9 @@ struct PersonalizedPreviewPaywallView: View {
                     showPlans = true
                 }
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            purchaseDock
         }
     }
 
@@ -315,9 +326,22 @@ struct PersonalizedPreviewPaywallView: View {
                     Haptics.shared.play(.light)
                 }
             }
+        }
+        .opacity(showPlans ? 1 : 0)
+        .offset(y: showPlans ? 0 : 14)
+    }
+
+    private var purchaseDock: some View {
+        VStack(spacing: 12) {
+            if let purchaseErrorMessage = subscriptionStore.purchaseErrorMessage, !purchaseErrorMessage.isEmpty {
+                Text(purchaseErrorMessage)
+                    .style(.caption)
+                    .foregroundColor(.theme.ember)
+                    .multilineTextAlignment(.center)
+            }
 
             Button(action: unlock) {
-                Text(selectedPlan.ctaTitle(primaryIntent: calibration.primaryIntent))
+                Text(ctaTitle)
                     .style(.bodyEmphasis)
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -333,22 +357,53 @@ struct PersonalizedPreviewPaywallView: View {
                     .shadow(color: .theme.ember.opacity(0.22), radius: 14, y: 10)
             }
             .buttonStyle(.plain)
+            .disabled(isUnlocking || subscriptionStore.isPurchasing || subscriptionStore.isRestoring)
 
-            VStack(spacing: 5) {
-                Text("Private by design • camera input is only used for the face visual and dossier rendering.")
-                    .style(.caption)
-                    .foregroundColor(.theme.smoke)
-                    .multilineTextAlignment(.center)
+            HStack(spacing: 18) {
+                Button(action: restorePurchases) {
+                    Text(subscriptionStore.isRestoring ? "Restoring..." : "Restore Purchases")
+                        .style(.caption)
+                        .foregroundColor(.theme.bone)
+                }
+                .buttonStyle(.plain)
+                .disabled(isUnlocking || subscriptionStore.isPurchasing || subscriptionStore.isRestoring)
 
-                Text("Restore Purchases")
+                Text("Private by design")
                     .style(.caption)
                     .foregroundColor(.theme.ash)
-                    .underline()
             }
-            .padding(.top, 4)
+
+#if DEBUG
+            VStack(spacing: 10) {
+                Toggle("Auto-skip paywall on this device", isOn: Binding(
+                    get: { appState.skipPaywallForDevelopment },
+                    set: { appState.setSkipPaywallForDevelopment($0) }
+                ))
+                .tint(.theme.ember)
+                .foregroundColor(.theme.smoke)
+
+                Button(action: {
+                    appState.debugSkipPaywallNow()
+                }) {
+                    Text("Skip now (Debug)")
+                        .style(.caption)
+                        .foregroundColor(.theme.gold)
+                }
+                .buttonStyle(.plain)
+            }
+#endif
         }
-        .opacity(showPlans ? 1 : 0)
-        .offset(y: showPlans ? 0 : 14)
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+        .background(
+            LinearGradient(
+                colors: [Color.black.opacity(0.0), Color.black.opacity(0.86), Color.black.opacity(0.94)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
+        )
     }
 
     private func unlock() {
@@ -356,7 +411,15 @@ struct PersonalizedPreviewPaywallView: View {
         Haptics.shared.play(.heavy)
 
         Task {
+            isUnlocking = true
+            defer { isUnlocking = false }
             _ = await subscriptionStore.purchase(plan: selectedPlan.storePlan)
+        }
+    }
+
+    private func restorePurchases() {
+        Task {
+            _ = await subscriptionStore.restorePurchases()
         }
     }
 }
@@ -427,6 +490,8 @@ private enum PreviewPlan: String, CaseIterable, Identifiable {
 }
 
 private struct PreviewPlanCard: View {
+    @EnvironmentObject private var subscriptionStore: SubscriptionStore
+
     let plan: PreviewPlan
     let isSelected: Bool
     let action: () -> Void
@@ -451,14 +516,22 @@ private struct PreviewPlanCard: View {
                             )
                     }
 
-                    Text(plan.price)
+                    Text(subscriptionStore.headline(for: plan.storePlan))
                         .style(.bodyEmphasis)
                         .foregroundColor(.theme.gold)
 
-                    Text(plan.benefit)
-                        .style(.caption)
-                        .foregroundColor(.theme.smoke)
-                        .multilineTextAlignment(.leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let savingsText = subscriptionStore.savingsText(for: plan.storePlan) {
+                            Text(savingsText)
+                                .style(.caption)
+                                .foregroundColor(.theme.gold)
+                        }
+
+                        Text(subscriptionStore.detailText(for: plan.storePlan))
+                            .style(.caption)
+                            .foregroundColor(.theme.smoke)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
 
                 Spacer()

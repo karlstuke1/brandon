@@ -236,96 +236,32 @@ struct DuelSwipeChoiceView: View {
     let descriptor: QuestionSceneDescriptor
     let onCommit: (Int) -> Void
 
-    @State private var dragOffset: CGFloat = 0
     @State private var hasCommitted = false
+    @State private var selectedOption: Int?
 
     var body: some View {
-        GeometryReader { geo in
-            let threshold = max(90, geo.size.width * 0.18)
-            let normalized = max(-1, min(1, dragOffset / threshold))
+        HStack(spacing: 14) {
+            InteractiveOptionCard(
+                title: blueprint.leftTitle,
+                bodyText: blueprint.leftBody,
+                symbol: blueprint.leftSymbol,
+                accent: descriptor.accent,
+                secondary: descriptor.secondary,
+                emphasis: selectedOption == 0 ? 1 : 0,
+                footer: "Option A",
+                action: { commit(0) }
+            )
 
-            ZStack {
-                HStack(spacing: 14) {
-                    InteractiveOptionCard(
-                        title: blueprint.leftTitle,
-                        bodyText: blueprint.leftBody,
-                        symbol: blueprint.leftSymbol,
-                        accent: descriptor.accent,
-                        secondary: descriptor.secondary,
-                        emphasis: max(0, -normalized),
-                        footer: "Option A",
-                        action: { commit(0) }
-                    )
-
-                    InteractiveOptionCard(
-                        title: blueprint.rightTitle,
-                        bodyText: blueprint.rightBody,
-                        symbol: blueprint.rightSymbol,
-                        accent: descriptor.secondary,
-                        secondary: descriptor.accent,
-                        emphasis: max(0, normalized),
-                        footer: "Option B",
-                        action: { commit(1) }
-                    )
-                }
-
-                VStack(spacing: 14) {
-                    Text("DRAG")
-                        .style(.monoData)
-                        .foregroundColor(.theme.bone)
-
-                    Text(normalized < 0 ? blueprint.leftTitle : normalized > 0 ? blueprint.rightTitle : "Center read")
-                        .style(.headline)
-                        .foregroundColor(.theme.bone)
-
-                    Capsule()
-                        .fill(Color.theme.steel.opacity(0.72))
-                        .frame(height: 4)
-                        .overlay(
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [descriptor.accent, descriptor.secondary],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(
-                                    width: max(40, 120 + abs(normalized) * 72),
-                                    height: 4
-                                )
-                        )
-                }
-                .frame(width: min(220, geo.size.width * 0.62), height: 148)
-                .background(
-                    RoundedRectangle(cornerRadius: 22)
-                        .fill(Color.black.opacity(0.48))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 22)
-                                .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                        )
-                )
-                .offset(x: dragOffset, y: min(geo.size.height * 0.31, 92))
-                .rotationEffect(.degrees(Double(normalized) * 5.5))
-                .shadow(color: Color.black.opacity(0.28), radius: 18, y: 14)
-                .gesture(
-                    DragGesture(minimumDistance: 8)
-                        .onChanged { value in
-                            guard !hasCommitted else { return }
-                            dragOffset = value.translation.width
-                        }
-                        .onEnded { _ in
-                            guard !hasCommitted else { return }
-                            if abs(dragOffset) > threshold {
-                                commit(dragOffset < 0 ? 0 : 1)
-                            } else {
-                                withAnimation(.spring(response: 0.32, dampingFraction: 0.76)) {
-                                    dragOffset = 0
-                                }
-                            }
-                        }
-                )
-            }
+            InteractiveOptionCard(
+                title: blueprint.rightTitle,
+                bodyText: blueprint.rightBody,
+                symbol: blueprint.rightSymbol,
+                accent: descriptor.secondary,
+                secondary: descriptor.accent,
+                emphasis: selectedOption == 1 ? 1 : 0,
+                footer: "Option B",
+                action: { commit(1) }
+            )
         }
         .frame(height: 360)
     }
@@ -334,7 +270,7 @@ struct DuelSwipeChoiceView: View {
         guard !hasCommitted else { return }
         hasCommitted = true
         withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
-            dragOffset = optionIndex == 0 ? -180 : 180
+            selectedOption = optionIndex
         }
         onCommit(optionIndex)
     }

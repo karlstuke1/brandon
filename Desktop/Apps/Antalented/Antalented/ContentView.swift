@@ -40,9 +40,9 @@ struct ContentView: View {
             case .analysis:
                 AnalysisView()
             case .imageReveal:
-                ImageRevealView()
+                PersonalizedPreviewPaywallView(mode: .postAnalysis)
             case .paywall:
-                PaywallView()
+                PersonalizedPreviewPaywallView(mode: .postAnalysis)
             case .resultReveal:
                 ResultRevealView()
             case .home:

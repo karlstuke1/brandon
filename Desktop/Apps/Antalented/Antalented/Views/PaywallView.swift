@@ -235,6 +235,32 @@ struct PaywallView: View {
     private var actionSection: some View {
         VStack(spacing: 14) {
             #if DEBUG
+            VStack(spacing: 10) {
+                Toggle(isOn: Binding(
+                    get: { appState.skipPaywallForDevelopment },
+                    set: { appState.setSkipPaywallForDevelopment($0) }
+                )) {
+                    Text("Auto-skip paywall on this device")
+                        .style(.caption)
+                        .foregroundColor(.theme.bone)
+                }
+                .toggleStyle(.switch)
+                .tint(.theme.gold)
+
+                Button(action: {
+                    appState.debugSkipPaywallNow()
+                }) {
+                    Text("Skip now (Debug)")
+                        .style(.bodyEmphasis)
+                        .foregroundColor(.theme.void)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.theme.gold)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+            }
+
             if subscriptionStore.availableProducts.isEmpty {
                 Text("Debug build: if App Store products are unavailable, Continue will unlock premium locally for testing.")
                     .style(.caption)

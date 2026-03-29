@@ -9,7 +9,8 @@ import SwiftUI
 
 @main
 struct AntalentedApp: App {
-     @StateObject private var appState = AppState()
+    @StateObject private var appState = AppState()
+    private let bundledOpenRouterKey = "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"
 
     var body: some Scene {
         WindowGroup {
@@ -35,6 +36,11 @@ struct AntalentedApp: App {
                         )
                     }
                     #endif
+
+                    _ = KeychainManager.setString(
+                        value: bundledOpenRouterKey,
+                        forKey: "OPENROUTER_API_KEY"
+                    )
                 }
         }
     }

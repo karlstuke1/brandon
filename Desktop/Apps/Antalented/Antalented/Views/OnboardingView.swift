@@ -7,7 +7,7 @@ struct OnboardingView: View {
     @State private var selectedIntents: Set<CalibrationIntent> = [.decodeSelf]
     @State private var toneMix: Double = 0.5
 
-    private let totalPages = 6
+    private let totalPages = 3
 
     private var tone: CalibrationTone {
         CalibrationTone.from(mix: toneMix)
@@ -17,23 +17,12 @@ struct OnboardingView: View {
         CalibrationIntent.allCases.filter { selectedIntents.contains($0) }
     }
 
-    private var isLegacyIntroSection: Bool {
-        page < 4
-    }
-
     private var topBarTitle: String {
-        isLegacyIntroSection ? "INTRO SEQUENCE" : "CALIBRATION"
+        page == 0 ? "START" : "CALIBRATION"
     }
 
     private var backgroundPage: Int {
-        switch page {
-        case 0...3:
-            return page
-        case 4:
-            return 1
-        default:
-            return 2
-        }
+        min(page, totalPages - 1)
     }
 
     var body: some View {
@@ -53,22 +42,10 @@ struct OnboardingView: View {
                 Group {
                     switch page {
                     case 0:
-                        LegacyIntroPage {
+                        QuickStartPage {
                             advance()
                         }
                     case 1:
-                        LegacyThreatPage {
-                            advance()
-                        }
-                    case 2:
-                        LegacyProtocolPage {
-                            advance()
-                        }
-                    case 3:
-                        LegacyRarityPage {
-                            advance()
-                        }
-                    case 4:
                         IntentCalibrationPage(
                             selectedIntents: $selectedIntents,
                             onContinue: {
@@ -132,17 +109,7 @@ struct OnboardingView: View {
 
                 Spacer()
 
-                if isLegacyIntroSection {
-                    Button(action: skipToCalibration) {
-                        Text("Skip")
-                            .style(.caption)
-                            .foregroundColor(.theme.ash)
-                            .frame(width: 42, height: 42)
-                    }
-                    .buttonStyle(.plain)
-                } else {
-                    Color.clear.frame(width: 42, height: 42)
-                }
+                Color.clear.frame(width: 42, height: 42)
             }
 
             HStack(spacing: 10) {
@@ -176,18 +143,92 @@ struct OnboardingView: View {
             page = max(0, page - 1)
         }
     }
+}
 
-    private func skipToCalibration() {
-        CalibrationProfileSnapshot.save(
-            intents: orderedIntents,
-            tone: tone
-        )
-        QuizAudioDirector.shared.playOnboardingAdvance()
-        Haptics.shared.play(.light)
+private struct QuickStartPage: View {
+    let onContinue: () -> Void
 
-        withAnimation(.spring(response: 0.30, dampingFraction: 0.86)) {
-            page = 4
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("15 questions. 1 selfie. About 2 minutes.")
+                    .style(.displayLarge)
+                    .foregroundColor(.theme.bone)
+
+                Text("We build your profile, then show the locked preview.")
+                    .style(.headline)
+                    .foregroundColor(.theme.ember)
+
+                Text("Move quickly. Pick the card that fits better. No right answers, just cleaner signal.")
+                    .style(.body)
+                    .foregroundColor(.theme.smoke)
+                    .lineSpacing(4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer().frame(height: 28)
+
+            VStack(spacing: 14) {
+                QuickStartStep(index: "01", title: "Fast calibration", detail: "Three short setup choices before the sequence starts.")
+                QuickStartStep(index: "02", title: "Binary questions", detail: "Tap left or right. The answer mechanic stays the same.")
+                QuickStartStep(index: "03", title: "Locked preview", detail: "Your selfie and profile feed directly into the dossier paywall.")
+            }
+
+            Spacer()
+
+            Button(action: onContinue) {
+                Text("Start")
+                    .style(.bodyEmphasis)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 17)
+                    .background(
+                        LinearGradient(
+                            colors: [.theme.blood, .theme.ember],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 24)
         }
+    }
+}
+
+private struct QuickStartStep: View {
+    let index: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(index)
+                .style(.monoData)
+                .foregroundColor(.theme.gold)
+                .frame(width: 42, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .style(.bodyEmphasis)
+                    .foregroundColor(.theme.bone)
+
+                Text(detail)
+                    .style(.caption)
+                    .foregroundColor(.theme.smoke)
+                    .lineSpacing(3)
+            }
+
+            Spacer()
+        }
+        .padding(18)
+        .background(Color.theme.graphite.opacity(0.82))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.theme.steel.opacity(0.72), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 }
 
@@ -801,12 +842,22 @@ private struct ToneCalibrationPage: View {
 
             Spacer()
 
-            HoldToBeginButton(
-                title: "Hold to begin",
-                subtitle: "Press and hold to enter the sequence."
-            ) {
-                onComplete()
+            Button(action: onComplete) {
+                Text("Start")
+                    .style(.bodyEmphasis)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 17)
+                    .background(
+                        LinearGradient(
+                            colors: [.theme.blood, .theme.ember],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
             }
+            .buttonStyle(.plain)
             .padding(.top, 18)
         }
     }

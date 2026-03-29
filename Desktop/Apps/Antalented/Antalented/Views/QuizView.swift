@@ -47,19 +47,19 @@ struct QuizView: View {
     }
 
     private var questionRevealDelay: Double {
-        reduceMotion ? 0.02 : 0.18
+        0
     }
 
     private var chapterInsightDismissDelay: Double {
-        reduceMotion ? 0.32 : 0.62
+        reduceMotion ? 0.16 : 0.24
     }
 
     private var chapterAdvanceDelay: Double {
-        reduceMotion ? 0.42 : 0.76
+        reduceMotion ? 0.22 : 0.38
     }
 
     private var standardAdvanceDelay: Double {
-        reduceMotion ? 0.08 : 0.22
+        reduceMotion ? 0.06 : 0.12
     }
 
     var body: some View {
@@ -159,55 +159,25 @@ struct QuizView: View {
             .padding(.horizontal, 14)
 
             Text(blueprint.hint)
+                .hidden()
+
+            Text("Tap the card that fits better.")
                 .style(.caption)
                 .foregroundColor(.theme.smoke)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
-                .opacity(promptProgress > 0.45 ? 0.96 : 0)
-                .offset(y: promptProgress > 0.45 ? 0 : 8)
+                .opacity(showInteractionStage ? 0.96 : 0)
+                .offset(y: showInteractionStage ? 0 : 8)
         }
     }
 
     @ViewBuilder
     private var interactionSurface: some View {
-        switch blueprint.style {
-        case .duelSwipe:
-            DuelSwipeChoiceView(
-                blueprint: blueprint,
-                descriptor: descriptor,
-                onCommit: commitSelection
-            )
-
-        case .spectrum:
-            AxisSelectionView(
-                blueprint: blueprint,
-                descriptor: descriptor,
-                style: .spectrum,
-                onCommit: commitSelection
-            )
-
-        case .holdChoice:
-            HoldChoiceView(
-                blueprint: blueprint,
-                descriptor: descriptor,
-                onCommit: commitSelection
-            )
-
-        case .timeline:
-            AxisSelectionView(
-                blueprint: blueprint,
-                descriptor: descriptor,
-                style: .timeline,
-                onCommit: commitSelection
-            )
-
-        case .mirrorReveal:
-            MirrorRevealChoiceView(
-                blueprint: blueprint,
-                descriptor: descriptor,
-                onCommit: commitSelection
-            )
-        }
+        DuelSwipeChoiceView(
+            blueprint: blueprint,
+            descriptor: descriptor,
+            onCommit: commitSelection
+        )
     }
 
     private func stepBack() {
@@ -221,7 +191,7 @@ struct QuizView: View {
         let token = introToken
 
         isAdvancing = false
-        showInteractionStage = reduceMotion
+        showInteractionStage = true
         promptProgress = 0
 
         SoundEngine.shared.playQuestionIntro(
@@ -229,14 +199,14 @@ struct QuizView: View {
             questionIndex: appState.currentQuestionIndex
         )
 
-        withAnimation(.easeOut(duration: reduceMotion ? 0.16 : 0.78)) {
+        withAnimation(.easeOut(duration: reduceMotion ? 0.12 : 0.35)) {
             promptProgress = 1
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + questionRevealDelay) {
             guard token == introToken else { return }
             presentedAt = Date()
-            withAnimation(.easeOut(duration: reduceMotion ? 0.16 : 0.28)) {
+            withAnimation(.easeOut(duration: reduceMotion ? 0.08 : 0.16)) {
                 showInteractionStage = true
             }
         }

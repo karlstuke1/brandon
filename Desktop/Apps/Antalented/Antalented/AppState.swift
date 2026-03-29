@@ -64,16 +64,20 @@ final class AppState: ObservableObject {
 
     private let persistenceKey = "antalented.premium.persisted"
     private let stableUserIDKey = "antalented.install.id"
+    private let onboardingCheckpointKey = "antalented.analytics.onboarding.checkpoint"
+    private let debugSkipPaywallKey = "antalented.debug.skip_paywall"
     private let defaultAdvisorComposerPlaceholder = "What do you want help with?"
     private let advisorChatTurnLimit = 20
     private let advisorChatExpirationInterval: TimeInterval = 60 * 60 * 12
+    private let onboardingSessionTimeout: TimeInterval = 60 * 30
     private var pendingChatPrompt: String?
+    private var onboardingCheckpoint: OnboardingAnalyticsCheckpoint?
     private var cancellables: Set<AnyCancellable> = []
 
     #if DEBUG
     /// Set to `true` to skip the paywall and go directly to results during development.
     /// This flag only works in DEBUG builds and is automatically disabled in Release builds.
-    var skipPaywallForDevelopment: Bool = false
+    @Published var skipPaywallForDevelopment: Bool = false
     #endif
 
     var stableUserID: String {
@@ -134,8 +138,14 @@ final class AppState: ObservableObject {
     init() {
         subscriptionStore = SubscriptionStore()
         bindSubscriptionStore()
+        bindLifecycleObservers()
 
         loadPersistedState()
+        loadOnboardingCheckpoint()
+        expireStaleOnboardingSessionIfNeeded(trigger: "app_launch")
+        #if DEBUG
+        skipPaywallForDevelopment = UserDefaults.standard.bool(forKey: debugSkipPaywallKey)
+        #endif
 
         if psychologyProfile == nil, let archetype = calculatedArchetype {
             psychologyProfile = PsychologyProfileComposer.compose(
@@ -201,6 +211,7 @@ final class AppState: ObservableObject {
         withAnimation {
             currentScreen = nextScreen
         }
+        trackOnboardingScreen(nextScreen, trigger: "advance_from_launch")
     }
 
     func completeOnboarding() {
@@ -221,6 +232,7 @@ final class AppState: ObservableObject {
         withAnimation {
             currentScreen = .quiz
         }
+        trackOnboardingScreen(.quiz, trigger: "complete_onboarding")
     }
 
     func residueForCurrentQuestion(optionIndex: Int) -> AnswerResidue? {
@@ -248,19 +260,25 @@ final class AppState: ObservableObject {
         }
 
         currentQuestionIndex = max(0, currentQuestionIndex - 1)
+        trackOnboardingScreen(.quiz, trigger: "rewind_question")
         persistState()
     }
 
     func answerQuestion(optionIndex: Int) {
+        let answeredQuestionIndex = currentQuestionIndex
         quizAnswers.append(optionIndex)
         if currentQuestionIndex < 14 {
             withAnimation {
                 currentQuestionIndex += 1
             }
+            trackQuizAnswer(questionIndex: answeredQuestionIndex, optionIndex: optionIndex)
+            trackOnboardingScreen(.quiz, trigger: "quiz_advanced")
         } else {
             withAnimation {
                 currentScreen = .selfieCapture
             }
+            trackQuizAnswer(questionIndex: answeredQuestionIndex, optionIndex: optionIndex)
+            trackOnboardingScreen(.selfieCapture, trigger: "quiz_completed")
         }
         persistState()
     }
@@ -270,6 +288,7 @@ final class AppState: ObservableObject {
         withAnimation {
             currentScreen = .analysis
         }
+        trackOnboardingScreen(.analysis, trigger: "selfie_completed")
     }
 
     func calculateResults() {
@@ -288,9 +307,22 @@ final class AppState: ObservableObject {
     }
 
     func completeAnalysis() {
-        withAnimation {
-            currentScreen = .imageReveal
+        #if DEBUG
+        if skipPaywallForDevelopment {
+            activatePremiumExperience(showReveal: true, forceRefresh: true)
+            return
         }
+        #endif
+
+        if isPremium || subscriptionStore.hasPremiumAccess {
+            activatePremiumExperience(showReveal: true, forceRefresh: !hasPremiumBundle)
+            return
+        }
+
+        withAnimation {
+            currentScreen = .paywall
+        }
+        trackOnboardingScreen(.paywall, trigger: "analysis_completed")
     }
 
     func completeImageReveal() {
@@ -309,6 +341,7 @@ final class AppState: ObservableObject {
         withAnimation {
             currentScreen = .paywall
         }
+        trackOnboardingScreen(.paywall, trigger: "image_reveal_completed")
     }
 
     func completePurchase() {
@@ -513,6 +546,17 @@ final class AppState: ObservableObject {
         seedChatIfNeeded()
         persistState()
     }
+
+    #if DEBUG
+    func setSkipPaywallForDevelopment(_ enabled: Bool) {
+        skipPaywallForDevelopment = enabled
+        UserDefaults.standard.set(enabled, forKey: debugSkipPaywallKey)
+    }
+
+    func debugSkipPaywallNow() {
+        activatePremiumExperience(showReveal: true, forceRefresh: true)
+    }
+    #endif
 
     func sendChatMessage(_ text: String) async {
         guard let profile = psychologyProfile else { return }
@@ -1383,6 +1427,7 @@ final class AppState: ObservableObject {
         if let data = try? encoder.encode(snapshot) {
             UserDefaults.standard.set(data, forKey: persistenceKey)
         }
+        persistOnboardingCheckpoint()
     }
 
     private func loadPersistedState() {
@@ -1453,6 +1498,7 @@ final class AppState: ObservableObject {
 
     private func activatePremiumExperience(showReveal: Bool, forceRefresh: Bool) {
         isPremium = true
+        clearOnboardingCheckpoint()
         persistState()
 
         if showReveal && currentScreen != .resultReveal && currentScreen != .home {
@@ -1480,6 +1526,337 @@ final class AppState: ObservableObject {
         }
 
         return .onboarding
+    }
+
+    private func loadOnboardingCheckpoint() {
+        guard let data = UserDefaults.standard.data(forKey: onboardingCheckpointKey) else { return }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        onboardingCheckpoint = try? decoder.decode(OnboardingAnalyticsCheckpoint.self, from: data)
+    }
+
+    private func persistOnboardingCheckpoint() {
+        guard let onboardingCheckpoint else {
+            UserDefaults.standard.removeObject(forKey: onboardingCheckpointKey)
+            return
+        }
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+
+        if let data = try? encoder.encode(onboardingCheckpoint) {
+            UserDefaults.standard.set(data, forKey: onboardingCheckpointKey)
+        }
+    }
+
+    private func clearOnboardingCheckpoint() {
+        onboardingCheckpoint = nil
+        UserDefaults.standard.removeObject(forKey: onboardingCheckpointKey)
+    }
+
+    private func trackOnboardingScreen(_ screen: AppScreen, trigger: String) {
+        guard let screenName = onboardingScreenName(for: screen) else { return }
+
+        expireStaleOnboardingSessionIfNeeded(trigger: trigger)
+
+        let now = Date()
+        let shouldStartNewSession: Bool
+        if let onboardingCheckpoint {
+            if onboardingCheckpoint.reachedPaywall {
+                shouldStartNewSession = screen == .onboarding || screen == .quiz
+            } else {
+                shouldStartNewSession = false
+            }
+        } else {
+            shouldStartNewSession = true
+        }
+
+        if shouldStartNewSession {
+            onboardingCheckpoint = OnboardingAnalyticsCheckpoint(
+                sessionID: UUID().uuidString,
+                startedAt: now,
+                updatedAt: now,
+                lastScreen: screenName,
+                questionIndex: analyticsQuestionIndex(for: screen),
+                answersCount: quizAnswers.count,
+                reachedPaywall: false,
+                completedPrePaywallFlow: false
+            )
+            captureAnalyticsEvent(
+                "onboarding_started",
+                properties: analyticsProperties(
+                    screenName: screenName,
+                    trigger: trigger,
+                    checkpoint: onboardingCheckpoint,
+                    previousScreen: nil
+                )
+            )
+        }
+
+        let previousScreen = onboardingCheckpoint?.lastScreen
+        onboardingCheckpoint?.updatedAt = now
+        onboardingCheckpoint?.lastScreen = screenName
+        onboardingCheckpoint?.questionIndex = analyticsQuestionIndex(for: screen)
+        onboardingCheckpoint?.answersCount = quizAnswers.count
+        onboardingCheckpoint?.completedPrePaywallFlow = screen == .imageReveal || screen == .paywall
+
+        captureAnalyticsEvent(
+            "onboarding_checkpoint",
+            properties: analyticsProperties(
+                screenName: screenName,
+                trigger: trigger,
+                checkpoint: onboardingCheckpoint,
+                previousScreen: previousScreen
+            )
+        )
+
+        if screen == .paywall, onboardingCheckpoint?.reachedPaywall == false {
+            onboardingCheckpoint?.reachedPaywall = true
+            captureAnalyticsEvent(
+                "paywall_viewed",
+                properties: analyticsProperties(
+                    screenName: screenName,
+                    trigger: trigger,
+                    checkpoint: onboardingCheckpoint,
+                    previousScreen: previousScreen
+                )
+            )
+        }
+
+        persistOnboardingCheckpoint()
+    }
+
+    private func trackQuizAnswer(questionIndex: Int, optionIndex: Int) {
+        trackOnboardingScreen(.quiz, trigger: "quiz_answered")
+
+        guard let checkpoint = onboardingCheckpoint else { return }
+
+        captureAnalyticsEvent(
+            "quiz_answered",
+            properties: analyticsProperties(
+                screenName: "quiz",
+                trigger: "quiz_answered",
+                checkpoint: checkpoint,
+                previousScreen: checkpoint.lastScreen,
+                extra: [
+                    "question_index": questionIndex,
+                    "question_number": questionIndex + 1,
+                    "selected_option_index": optionIndex,
+                    "answers_count": quizAnswers.count
+                ]
+            )
+        )
+    }
+
+    private func expireStaleOnboardingSessionIfNeeded(trigger: String) {
+        guard let checkpoint = onboardingCheckpoint else { return }
+        guard !checkpoint.reachedPaywall else { return }
+        guard Date().timeIntervalSince(checkpoint.updatedAt) >= onboardingSessionTimeout else { return }
+
+        captureAnalyticsEvent(
+            "onboarding_abandoned",
+            properties: analyticsProperties(
+                screenName: checkpoint.lastScreen,
+                trigger: trigger,
+                checkpoint: checkpoint,
+                previousScreen: checkpoint.lastScreen,
+                extra: [
+                    "abandoned": true
+                ]
+            )
+        )
+
+        clearOnboardingCheckpoint()
+    }
+
+    private func onboardingScreenName(for screen: AppScreen) -> String? {
+        switch screen {
+        case .onboarding:
+            return "onboarding"
+        case .quiz:
+            return "quiz"
+        case .selfieCapture:
+            return "selfie_capture"
+        case .analysis:
+            return "analysis"
+        case .imageReveal:
+            return "image_reveal"
+        case .paywall:
+            return "paywall"
+        default:
+            return nil
+        }
+    }
+
+    private func analyticsQuestionIndex(for screen: AppScreen) -> Int? {
+        switch screen {
+        case .quiz:
+            return currentQuestionIndex
+        default:
+            return nil
+        }
+    }
+
+    private func analyticsProperties(
+        screenName: String,
+        trigger: String,
+        checkpoint: OnboardingAnalyticsCheckpoint?,
+        previousScreen: String?,
+        extra: [String: Any] = [:]
+    ) -> [String: Any] {
+        var properties: [String: Any] = [
+            "screen": screenName,
+            "trigger": trigger,
+            "answers_count": checkpoint?.answersCount ?? quizAnswers.count
+        ]
+
+        if let previousScreen, !previousScreen.isEmpty {
+            properties["previous_screen"] = previousScreen
+        }
+
+        if let checkpoint {
+            properties["session_id"] = checkpoint.sessionID
+            properties["started_at"] = PostHogAnalyticsClient.iso8601String(from: checkpoint.startedAt)
+            properties["updated_at"] = PostHogAnalyticsClient.iso8601String(from: checkpoint.updatedAt)
+            properties["time_since_start_seconds"] = Int(Date().timeIntervalSince(checkpoint.startedAt))
+            properties["last_seen_screen"] = checkpoint.lastScreen
+            properties["reached_paywall"] = checkpoint.reachedPaywall
+            properties["completed_pre_paywall_flow"] = checkpoint.completedPrePaywallFlow
+
+            if let questionIndex = checkpoint.questionIndex {
+                properties["question_index"] = questionIndex
+                properties["question_number"] = questionIndex + 1
+            }
+        }
+
+        for (key, value) in extra {
+            if !(value is NSNull) {
+                properties[key] = value
+            }
+        }
+
+        return properties
+    }
+
+    private func captureAnalyticsEvent(_ event: String, properties: [String: Any]) {
+        PostHogAnalyticsClient.shared.capture(
+            event: event,
+            distinctID: stableUserID,
+            properties: properties
+        )
+    }
+
+    private func bindLifecycleObservers() {
+        #if canImport(UIKit)
+        NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.handleDidEnterBackground()
+            }
+            .store(in: &cancellables)
+        #endif
+    }
+
+    private func handleDidEnterBackground() {
+        trackCurrentOnboardingPresence(event: "onboarding_backgrounded", trigger: "app_backgrounded")
+        persistState()
+    }
+
+    private func trackCurrentOnboardingPresence(event: String, trigger: String) {
+        guard let screenName = onboardingScreenName(for: currentScreen) else { return }
+
+        if onboardingCheckpoint == nil {
+            trackOnboardingScreen(currentScreen, trigger: trigger)
+        }
+
+        let previousScreen = onboardingCheckpoint?.lastScreen
+        onboardingCheckpoint?.updatedAt = Date()
+        onboardingCheckpoint?.lastScreen = screenName
+        onboardingCheckpoint?.questionIndex = analyticsQuestionIndex(for: currentScreen)
+        onboardingCheckpoint?.answersCount = quizAnswers.count
+        onboardingCheckpoint?.completedPrePaywallFlow = currentScreen == .imageReveal || currentScreen == .paywall
+
+        guard let checkpoint = onboardingCheckpoint else { return }
+
+        captureAnalyticsEvent(
+            event,
+            properties: analyticsProperties(
+                screenName: screenName,
+                trigger: trigger,
+                checkpoint: checkpoint,
+                previousScreen: previousScreen
+            )
+        )
+
+        persistOnboardingCheckpoint()
+    }
+}
+
+private struct OnboardingAnalyticsCheckpoint: Codable {
+    let sessionID: String
+    let startedAt: Date
+    var updatedAt: Date
+    var lastScreen: String
+    var questionIndex: Int?
+    var answersCount: Int
+    var reachedPaywall: Bool
+    var completedPrePaywallFlow: Bool
+}
+
+private final class PostHogAnalyticsClient {
+    static let shared = PostHogAnalyticsClient()
+
+    private let apiKey = "phc_qgHcJNhufI2ZjuVLQRpGA2Q8IE3pANMyXKGgtVskrRF"
+    private let session: URLSession
+
+    private init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.waitsForConnectivity = false
+        configuration.timeoutIntervalForRequest = 10
+        configuration.timeoutIntervalForResource = 15
+        session = URLSession(configuration: configuration)
+    }
+
+    func capture(event: String, distinctID: String, properties: [String: Any]) {
+        guard let url = captureURL() else { return }
+
+        var payloadProperties = properties
+        payloadProperties["distinct_id"] = distinctID
+        payloadProperties["$lib"] = "antalented-ios"
+
+        let payload: [String: Any] = [
+            "api_key": apiKey,
+            "event": event,
+            "properties": payloadProperties
+        ]
+
+        guard JSONSerialization.isValidJSONObject(payload),
+              let body = try? JSONSerialization.data(withJSONObject: payload, options: []) else {
+            return
+        }
+
+        Task.detached(priority: .utility) { [session] in
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+            _ = try? await session.data(for: request)
+        }
+    }
+
+    static func iso8601String(from date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
+    }
+
+    private func captureURL() -> URL? {
+        let configuredHost = (Bundle.main.object(forInfoDictionaryKey: "POSTHOG_HOST") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let host = configuredHost?.isEmpty == false ? configuredHost! : "https://us.i.posthog.com"
+        return URL(string: host.hasSuffix("/") ? "\(host)capture/" : "\(host)/capture/")
     }
 }
 
