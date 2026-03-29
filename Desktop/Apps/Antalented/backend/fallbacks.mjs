@@ -6,33 +6,33 @@ function baseQuickActions(profile) {
   return [
     {
       id: makeId(),
-      title: "Decode Tension",
-      prompt: `Help me decode a tense situation using my ${profile.archetypeName} profile.`
+      title: "Build A Plan",
+      prompt: "Help me turn something I want to improve into a simple plan I can actually follow."
     },
     {
       id: makeId(),
-      title: "Write The Reply",
-      prompt: "Draft a calm but precise reply for a difficult conversation."
+      title: "Think It Through",
+      prompt: "Help me think through a decision and find the cleanest next step."
     },
     {
       id: makeId(),
-      title: "Regulate First",
-      prompt: `Give me a 3-step regulation protocol when my ${profile.pressurePoint.toLowerCase()} starts running the room.`
+      title: "Rewrite Clearly",
+      prompt: "Help me rewrite something so it is shorter, clearer, and easier to say."
     },
     {
       id: makeId(),
-      title: "Pick The Move",
-      prompt: "I have too many options. Help me choose the cleanest next move."
+      title: "Get Unstuck",
+      prompt: "I feel stuck. Help me simplify what matters and decide what to do next."
     }
   ];
 }
 
 export function buildFallbackHomeBrief(profile) {
   return {
-    headline: `${profile.archetypeName} // Daily Brief`,
-    subheadline: `${profile.dominantVector} is strong today. ${profile.pressurePoint} needs restraint.`,
-    body: `Your clearest edge is ${profile.dominantVector.toLowerCase()}, but the pressure point is ${profile.pressurePoint.toLowerCase()}. Keep the first reaction quiet, choose one precise move, and let consistency do the work. This should feel controlled, not theatrical.`,
-    status: "DOSSIER SYNCED",
+    headline: `${profile.archetypeName} // Today's Focus`,
+    subheadline: `Lean on ${profile.dominantVector.toLowerCase()} today. Watch for ${profile.pressurePoint.toLowerCase()} when pressure rises.`,
+    body: `Your natural strength right now is ${profile.dominantVector.toLowerCase()}. The easiest way to lose it is to let ${profile.pressurePoint.toLowerCase()} take over too early. Keep the problem small, name the next useful step, and let consistency do more of the work than intensity.`,
+    status: "READY FOR TODAY",
     quickActions: baseQuickActions(profile)
   };
 }
@@ -42,9 +42,9 @@ export function buildFallbackMissions(profile) {
     {
       id: makeId(),
       title: "Lower The Internal Volume",
-      whyItMatters: `Your ${profile.dominantVector.toLowerCase()} works best when your nervous system is not sprinting ahead of your judgment.`,
+      whyItMatters: `Your ${profile.dominantVector.toLowerCase()} works best when your body is not sprinting ahead of your judgment.`,
       instruction: "Set a 7-minute timer. Breathe out longer than you breathe in, then write the actual problem in one sentence. End by choosing one thing you can influence before the next hour ends.",
-      ritualOpening: "Silence first. Precision second.",
+      ritualOpening: "Settle first. Then choose.",
       successMarker: "You finish with one sentence and one decision.",
       durationMinutes: 7,
       difficulty: "low",
@@ -54,9 +54,9 @@ export function buildFallbackMissions(profile) {
     {
       id: makeId(),
       title: "One Clean Boundary",
-      whyItMatters: "A clear social signal prevents overexplaining, resentment, and reactive energy leaks.",
+      whyItMatters: "A clear boundary prevents overexplaining, resentment, and reactive energy leaks.",
       instruction: "Choose one person or thread that feels noisy. Send one concise boundary, request, or expectation without apology padding. Keep it factual, brief, and final.",
-      ritualOpening: "State less. Mean more.",
+      ritualOpening: "Say less. Mean it.",
       successMarker: "You send one clean message or say one clean sentence.",
       durationMinutes: 12,
       difficulty: "medium",
@@ -68,7 +68,7 @@ export function buildFallbackMissions(profile) {
       title: "Map The Pressure",
       whyItMatters: "Clarity drops when every decision feels equally urgent.",
       instruction: "Split your current pressure into three columns: controllable, influenceable, and noise. Choose one controllable item and turn it into a 15-minute action block.",
-      ritualOpening: "Sort the field before you step into it.",
+      ritualOpening: "Sort it before you solve it.",
       successMarker: "Your next move is scheduled, not imagined.",
       durationMinutes: 15,
       difficulty: "medium",
@@ -80,36 +80,36 @@ export function buildFallbackMissions(profile) {
 
 export function buildFallbackQuote(profile) {
   return {
-    quote: "Power is not in the first impulse. It is in the pause that chooses what survives it.",
-    attribution: "Antalented Protocol",
-    reflectionPrompt: `Where does ${profile.pressurePoint.toLowerCase()} try to take over before your better judgment arrives?`,
-    mantra: "Delay reaction. Keep the edge."
+    quote: "Clarity grows when you stop treating every feeling like a command.",
+    attribution: "Antalented",
+    reflectionPrompt: `Where does ${profile.pressurePoint.toLowerCase()} tend to rush you before you have the full picture?`,
+    mantra: "Pause first. Choose second."
   };
 }
 
 export function buildFallbackDossier(profile) {
   return {
-    opening: `Audit complete. ${profile.archetypeName} profiles run strongest when ${profile.dominantVector.toLowerCase()} is paired with restraint. The risk is not weakness. It is overextension, speed, or unnecessary intensity when ${profile.pressurePoint.toLowerCase()} takes the wheel.`,
+    opening: `Your results suggest that ${profile.dominantVector.toLowerCase()} is a real strength. The main thing to watch is ${profile.pressurePoint.toLowerCase()}, especially when you are under pressure or trying to solve too much at once.`,
     sections: [
       {
         id: makeId(),
-        title: "Leverage Point",
-        body: `${profile.dominantVector} is your cleanest advantage. When you slow the initial reaction, you see structure faster than most people and act with more precision.`
+        title: "Core Strength",
+        body: `${profile.dominantVector} is the part of you that becomes more useful as you get calmer and more specific. It helps you notice structure and make clearer decisions.`
       },
       {
         id: makeId(),
-        title: "Blind Spot",
-        body: `${profile.pressurePoint} can turn signal into noise. The moment you start proving, defending, or performing your strength, your read of the room gets weaker.`
+        title: "Growth Edge",
+        body: `${profile.pressurePoint} is the area most likely to wobble when pressure rises. That is usually the point where you start moving too fast, overexplaining, or pushing before you are ready.`
       },
       {
         id: makeId(),
-        title: "Social Pattern",
-        body: "You are likely read as controlled, distant, or hard to access before you are understood as thoughtful. Fewer words with clearer intent will usually work better than longer explanations."
+        title: "Relationship Pattern",
+        body: "You may be read as more guarded or intense than you intend, especially before people understand your intent. Clearer wording and steadier pacing will usually help more than extra explanation."
       },
       {
         id: makeId(),
-        title: "Regulation Protocol",
-        body: "Pause. Name the actual pressure in one sentence. Choose one visible action that reduces chaos today. If the urge is to escalate, tighten your language instead."
+        title: "Reset Strategy",
+        body: "Pause. Name the actual pressure in one sentence. Choose one visible action that reduces friction today. If the urge is to escalate, simplify your language and shrink the next step."
       }
     ]
   };
@@ -153,14 +153,14 @@ What happened, exactly?`;
 What are you trying to solve?`;
   }
 
-  return `Pattern first: you do not need more force right now. You need a cleaner read.
+  return `Pattern first: you do not need more force right now. You need a clearer read.
 
 1. Name the real pressure in one sentence.
 2. Strip the problem down to what is observable.
 3. Choose one move that reduces chaos today.
 4. Let the next decision wait until after that move is complete.
 
-Your cleanest edge is ${profile?.dominantVector?.toLowerCase?.() || "clarity"}. The pressure point is ${profile?.pressurePoint?.toLowerCase?.() || "speed"}.
+Your current strength is ${profile?.dominantVector?.toLowerCase?.() || "clarity"}. The growth edge is ${profile?.pressurePoint?.toLowerCase?.() || "speed"}.
 
 Give me the exact situation, and I will sharpen it.`;
 }

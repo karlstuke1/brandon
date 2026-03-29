@@ -3,60 +3,201 @@ import SwiftUI
 struct DashboardView: View {
     @EnvironmentObject var appState: AppState
 
+    private var archetype: ArchetypeModel? { appState.calculatedArchetype }
+    private var profile: PsychologyProfileModel? { appState.psychologyProfile }
     private var dossier: DossierInsightBundle? {
         appState.dossierInsights ?? appState.psychologyProfile.map(LocalAdvisorFallback.dossier(for:))
     }
 
     var body: some View {
-        ZStack {
-            Color.theme.void.ignoresSafeArea()
+        ZStack(alignment: .topTrailing) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack {
-                        Button("Back") { appState.currentScreen = .home }
-                            .style(.caption)
-                            .foregroundColor(.theme.gold)
-                        Spacer()
-                    }
-                    .padding(.top, 20)
+                VStack(alignment: .leading, spacing: 24) {
+                    DossierHeaderCard(archetype: archetype, profile: profile)
 
-                    if let profile = appState.psychologyProfile {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(profile.archetypeName)
-                                .style(.displayLarge)
-                                .foregroundColor(.theme.bone)
-                            Text(profile.archetypeSubtitle)
+                    if let dossier {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("OVERVIEW")
+                                .style(.monoData)
+                                .foregroundColor(.theme.ember)
+                            Text(dossier.opening)
                                 .style(.body)
-                                .foregroundColor(.theme.smoke)
-                            Text(profile.integrationDirective)
-                                .style(.bodyEmphasis)
-                                .foregroundColor(.theme.gold)
+                                .foregroundColor(.theme.bone)
+                                .lineSpacing(5)
                         }
-                        .padding(18)
-                        .background(Color.theme.graphite.opacity(0.84))
-                        .cornerRadius(18)
+                    }
+
+                    if let profile {
+                        VStack(alignment: .leading, spacing: 18) {
+                            Text("PATTERN SNAPSHOT")
+                                .style(.monoData)
+                                .foregroundColor(.theme.ember)
+
+                            TraitBar(label: "Strategic Clarity", percent: Double(profile.machiavellianIndex) / 100.0, color: .theme.ember)
+                            TraitBar(label: "Steady Resilience", percent: Double(profile.resilienceIndex) / 100.0, color: .theme.frost)
+                            TraitBar(label: "Pattern Insight", percent: Double(profile.cognitionIndex) / 100.0, color: .theme.gold)
+                            TraitBar(label: "Self-Awareness", percent: Double(profile.shadowIndex) / 100.0, color: .theme.blood)
+                        }
                     }
 
                     if let dossier {
-                        Text(dossier.opening)
-                            .style(.body)
-                            .foregroundColor(.theme.smoke)
                         ForEach(dossier.sections) { section in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(section.title)
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(section.title.uppercased())
                                     .style(.monoData)
                                     .foregroundColor(.theme.ember)
                                 Text(section.body)
                                     .style(.body)
                                     .foregroundColor(.theme.bone)
+                                    .lineSpacing(5)
                             }
                             .padding(18)
-                            .background(Color.theme.graphite.opacity(0.84))
+                            .background(Color.theme.graphite.opacity(0.82))
                             .cornerRadius(18)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18)
+                                    .stroke(Color.theme.steel, lineWidth: 1)
+                            )
                         }
                     }
+
+                    if let profile {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("NEXT FOCUS")
+                                .style(.monoData)
+                                .foregroundColor(.theme.ember)
+                            Text(profile.integrationDirective)
+                                .style(.headline)
+                                .foregroundColor(.theme.gold)
+                            Text(profile.narrativeSummary)
+                                .style(.body)
+                                .foregroundColor(.theme.smoke)
+                        }
+                        .padding(18)
+                        .background(Color.theme.graphite.opacity(0.82))
+                        .cornerRadius(18)
+                    }
+
+                    Button("Refresh Insights") {
+                        Task {
+                            await appState.refreshDossierCard()
+                        }
+                    }
+                    .style(.bodyEmphasis)
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(
+                        LinearGradient(
+                            colors: [.theme.blood, .theme.ember],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .cornerRadius(14)
+
+                    Spacer().frame(height: 40)
                 }
-                .padding(20)
+                .padding(24)
+            }
+
+            Button(action: {
+                withAnimation {
+                    appState.currentScreen = .home
+                }
+            }) {
+                Text("Done")
+                    .style(.bodyEmphasis)
+                    .foregroundColor(.theme.ember)
+                    .padding()
+            }
+        }
+        .task {
+            await appState.bootstrapPremiumContentIfNeeded()
+        }
+        .refreshable {
+            await appState.refreshDossierCard()
+        }
+    }
+}
+
+private struct DossierHeaderCard: View {
+    let archetype: ArchetypeModel?
+    let profile: PsychologyProfileModel?
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                colors: archetype?.cardGradient ?? [.black, .gray],
+                startPoint: .bottomLeading,
+                endPoint: .topTrailing
+            )
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("YOUR PROFILE")
+                    .style(.monoData)
+                    .foregroundColor(.theme.ash)
+
+                Text(profile?.archetypeName ?? archetype?.name ?? "Unknown Profile")
+                    .style(.displayLarge)
+                    .foregroundColor(.theme.bone)
+
+                Text(profile?.archetypeSubtitle ?? archetype?.subtitle ?? "")
+                    .style(.body)
+                    .foregroundColor(.theme.bone.opacity(0.85))
+
+                HStack(spacing: 14) {
+                    if let threat = profile?.threatLevel {
+                        Label("Intensity \(threat)", systemImage: "dial.medium")
+                    }
+                    if let dominant = profile?.dominantVector {
+                        Label("Focus: \(dominant)", systemImage: "scope")
+                    }
+                }
+                .font(.caption)
+                .foregroundColor(.theme.gold)
+            }
+            .padding(24)
+        }
+        .frame(height: 240)
+        .cornerRadius(24)
+        .shadow(color: .black.opacity(0.4), radius: 20, y: 12)
+    }
+}
+
+struct TraitBar: View {
+    let label: String
+    let percent: Double
+    let color: Color
+
+    @State private var animatedPercent: Double = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(label)
+                    .style(.caption)
+                    .foregroundColor(.theme.bone)
+                Spacer()
+                Text("\(Int(percent * 100))%")
+                    .style(.monoData)
+                    .foregroundColor(.theme.ash)
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Color.theme.steel)
+                    Rectangle()
+                        .fill(color)
+                        .frame(width: geo.size.width * animatedPercent)
+                }
+            }
+            .frame(height: 6)
+            .cornerRadius(3)
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0).delay(0.2)) {
+                animatedPercent = percent
             }
         }
     }

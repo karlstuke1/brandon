@@ -1,7 +1,11 @@
 import Foundation
 
 enum PsychologyProfileComposer {
-    static func compose(archetype: ArchetypeModel, answers: [Int], threatLevel: Int) -> PsychologyProfileModel {
+    static func compose(
+        archetype: ArchetypeModel,
+        answers: [Int],
+        threatLevel: Int
+    ) -> PsychologyProfileModel {
         let mach = categoryScore(from: Array(answers.prefix(4)), baseline: 67, spread: 20, threatLevel: threatLevel)
         let resilience = categoryScore(from: Array(answers.dropFirst(4).prefix(4)), baseline: 66, spread: 22, threatLevel: threatLevel)
         let cognition = categoryScore(from: Array(answers.dropFirst(8).prefix(4)), baseline: 68, spread: 20, threatLevel: threatLevel)
@@ -18,7 +22,9 @@ enum PsychologyProfileComposer {
         let pressurePoint = axes.min(by: { $0.1 < $1.1 })?.0 ?? "Self-Awareness"
         let directive = integrationDirective(dominant: dominant, pressurePoint: pressurePoint)
 
-        let summary = "Your results suggest that \(dominant.lowercased()) is a natural strength, while \(pressurePoint.lowercased()) is the area most likely to wobble under pressure."
+        let summary = """
+        Your results suggest that \(dominant.lowercased()) is a natural strength, while \(pressurePoint.lowercased()) is the area most likely to wobble under pressure. The goal is not to become someone else. It is to spot the pattern earlier, slow the first reaction, and choose a steadier next move.
+        """
 
         return PsychologyProfileModel(
             archetypeId: archetype.id,
@@ -37,8 +43,14 @@ enum PsychologyProfileComposer {
         )
     }
 
-    private static func categoryScore(from answers: [Int], baseline: Int, spread: Int, threatLevel: Int) -> Int {
+    private static func categoryScore(
+        from answers: [Int],
+        baseline: Int,
+        spread: Int,
+        threatLevel: Int
+    ) -> Int {
         guard !answers.isEmpty else { return baseline }
+
         let average = Double(answers.reduce(0, +)) / Double(answers.count)
         let threatBias = max(0, min(5, (threatLevel - 80) / 3))
         let score = baseline + Int((average - 0.5) * Double(spread) * 2.0) + threatBias
@@ -46,12 +58,17 @@ enum PsychologyProfileComposer {
     }
 
     private static func integrationDirective(dominant: String, pressurePoint: String) -> String {
-        switch dominant {
-        case "Strategic Clarity": return "Pause before the first move. Your judgment improves when you give it one extra beat."
-        case "Steady Resilience": return "Turn pressure into a steady rhythm before you turn it into action."
-        case "Pattern Insight": return "Name the pattern simply, then act on one fact you can verify."
-        case "Self-Awareness": return "Notice what you are protecting before it starts steering the moment."
-        default: return "Slow the first reaction. Clarify what matters. Choose one useful next move."
+        switch (dominant, pressurePoint) {
+        case ("Strategic Clarity", _):
+            return "Pause before the first move. Your judgment improves when you give it one extra beat."
+        case ("Steady Resilience", _):
+            return "Turn pressure into a steady rhythm before you turn it into action."
+        case ("Pattern Insight", _):
+            return "Name the pattern simply, then act on one fact you can verify."
+        case ("Self-Awareness", _):
+            return "Notice what you are protecting before it starts steering the moment."
+        default:
+            return "Slow the first reaction. Clarify what matters. Choose one useful next move."
         }
     }
 }

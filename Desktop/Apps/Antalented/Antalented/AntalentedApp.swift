@@ -9,8 +9,7 @@ import SwiftUI
 
 @main
 struct AntalentedApp: App {
-    @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var appState = AppState()
+     @StateObject private var appState = AppState()
 
     var body: some Scene {
         WindowGroup {
@@ -36,11 +35,6 @@ struct AntalentedApp: App {
                         )
                     }
                     #endif
-
-                    appState.handleScenePhaseChange(scenePhase)
-                }
-                .onChange(of: scenePhase) { _, newPhase in
-                    appState.handleScenePhaseChange(newPhase)
                 }
         }
     }

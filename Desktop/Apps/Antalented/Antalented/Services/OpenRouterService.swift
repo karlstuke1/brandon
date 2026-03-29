@@ -607,11 +607,11 @@ final class OpenRouterService {
         let normalizedHistory = history
             .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .map { message in
-                let contextText = message.contextText.trimmingCharacters(in: .whitespacesAndNewlines)
-                return PromptMessage(
+                PromptMessage(
                     role: message.role == .assistant ? "assistant" : "user",
-                    content: (contextText.isEmpty ? message.text : contextText)
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    content: (message.contextText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                        ? message.contextText ?? message.text
+                        : message.text).trimmingCharacters(in: .whitespacesAndNewlines)
                 )
             }
 
@@ -647,15 +647,15 @@ final class OpenRouterService {
             guard !compact.isEmpty else { continue }
 
             if message.role == "assistant" {
-                if let existingPendingUser = pendingUser, !existingPendingUser.isEmpty {
-                    turns.append("User asked: \(existingPendingUser)\nAssistant gave: \(compact)")
+                if let pendingUser, !pendingUser.isEmpty {
+                    turns.append("User asked: \(pendingUser)\nAssistant gave: \(compact)")
                     pendingUser = nil
                 } else {
                     turns.append("Assistant gave: \(compact)")
                 }
             } else {
-                if let existingPendingUser = pendingUser, !existingPendingUser.isEmpty {
-                    turns.append("Open user context: \(existingPendingUser)")
+                if let pendingUser, !pendingUser.isEmpty {
+                    turns.append("Open user context: \(pendingUser)")
                 }
                 pendingUser = compact
             }

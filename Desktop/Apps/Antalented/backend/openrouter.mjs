@@ -98,7 +98,7 @@ export async function callStructured({ messages, schemaName, schema, userId, tem
 
 export async function openChatStream({ messages, userId, temperature = 0.75, signal }) {
   const body = {
-    model: process.env.OPENROUTER_CHAT_MODEL || "google/gemini-3-flash-preview",
+    model: "google/gemini-3.1-pro-preview",
     messages,
     temperature,
     stream: true,

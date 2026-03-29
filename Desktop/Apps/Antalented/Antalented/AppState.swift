@@ -24,12 +24,7 @@ enum AppScreen {
 final class AppState: ObservableObject {
     let subscriptionStore: SubscriptionStore
 
-    @Published var currentScreen: AppScreen = .launch {
-        didSet {
-            guard currentScreen != oldValue else { return }
-            handleScreenTransition(from: oldValue, to: currentScreen)
-        }
-    }
+    @Published var currentScreen: AppScreen = .launch
     @Published var quizAnswers: [Int] = []
     @Published var calculatedArchetype: ArchetypeModel?
     @Published var threatLevel: Int = 0
@@ -209,7 +204,6 @@ final class AppState: ObservableObject {
     }
 
     func completeOnboarding() {
-        PostHogAnalyticsService.shared.resetOnboardingSession()
         quizAnswers = []
         currentQuestionIndex = 0
         answerResidues = []
@@ -254,24 +248,15 @@ final class AppState: ObservableObject {
         }
 
         currentQuestionIndex = max(0, currentQuestionIndex - 1)
-        trackOnboardingCheckpoint(trigger: "question_rewound")
         persistState()
     }
 
     func answerQuestion(optionIndex: Int) {
-        let answeredQuestionIndex = currentQuestionIndex
         quizAnswers.append(optionIndex)
-        PostHogAnalyticsService.shared.trackQuizAnswered(
-            distinctId: stableUserID,
-            questionIndex: answeredQuestionIndex,
-            answerIndex: optionIndex,
-            answersCount: quizAnswers.count
-        )
         if currentQuestionIndex < 14 {
             withAnimation {
                 currentQuestionIndex += 1
             }
-            trackOnboardingCheckpoint(trigger: "question_answered")
         } else {
             withAnimation {
                 currentScreen = .selfieCapture
@@ -1434,23 +1419,6 @@ final class AppState: ObservableObject {
         lastAdvisorInteractionAt = snapshot.lastAdvisorInteractionAt
     }
 
-    func handleScenePhaseChange(_ phase: ScenePhase) {
-        switch phase {
-        case .active:
-            PostHogAnalyticsService.shared.handleAppActivated(
-                distinctId: stableUserID,
-                screen: analyticsScreenName(for: currentScreen),
-                questionIndex: currentScreen == .quiz ? currentQuestionIndex : nil,
-                answersCount: quizAnswers.count,
-                userProperties: analyticsIdentityProperties()
-            )
-        case .background, .inactive:
-            persistState()
-        @unknown default:
-            break
-        }
-    }
-
     private func bindSubscriptionStore() {
         subscriptionStore.$accessState
             .receive(on: RunLoop.main)
@@ -1512,71 +1480,6 @@ final class AppState: ObservableObject {
         }
 
         return .onboarding
-    }
-
-    private func handleScreenTransition(from previousScreen: AppScreen, to newScreen: AppScreen) {
-        trackOnboardingCheckpoint(
-            trigger: "screen_transition",
-            previousScreen: analyticsScreenName(for: previousScreen),
-            screen: newScreen
-        )
-    }
-
-    private func trackOnboardingCheckpoint(
-        trigger: String,
-        previousScreen: String? = nil,
-        screen: AppScreen? = nil
-    ) {
-        let activeScreen = screen ?? currentScreen
-        let analyticsScreen = analyticsScreenName(for: activeScreen)
-
-        PostHogAnalyticsService.shared.trackOnboardingProgress(
-            distinctId: stableUserID,
-            screen: analyticsScreen,
-            previousScreen: previousScreen,
-            questionIndex: activeScreen == .quiz ? currentQuestionIndex : nil,
-            answersCount: quizAnswers.count,
-            trigger: trigger
-        )
-    }
-
-    private func analyticsIdentityProperties() -> [String: Any] {
-        [
-            "app_version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
-            "build_number": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
-            "has_premium_access": isPremium || subscriptionStore.hasPremiumAccess
-        ]
-    }
-
-    private func analyticsScreenName(for screen: AppScreen) -> String {
-        switch screen {
-        case .launch:
-            return "launch"
-        case .onboarding:
-            return "onboarding"
-        case .quiz:
-            return "quiz"
-        case .selfieCapture:
-            return "selfie_capture"
-        case .analysis:
-            return "analysis"
-        case .imageReveal:
-            return "image_reveal"
-        case .paywall:
-            return "paywall"
-        case .resultReveal:
-            return "result_reveal"
-        case .home:
-            return "home"
-        case .aiChat:
-            return "ai_chat"
-        case .tasks:
-            return "tasks"
-        case .quotes:
-            return "quotes"
-        case .dashboard:
-            return "dashboard"
-        }
     }
 }
 

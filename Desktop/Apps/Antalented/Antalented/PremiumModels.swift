@@ -1,5 +1,48 @@
 import Foundation
 
+enum AdvisorRole: String, Codable, Hashable {
+    case assistant
+    case user
+    case system
+}
+
+struct ChatMessageModel: Identifiable, Codable, Hashable {
+    let id: String
+    let role: AdvisorRole
+    var text: String
+    var contextText: String?
+    let createdAt: Date
+    var isStreaming: Bool
+
+    init(
+        id: String = UUID().uuidString,
+        role: AdvisorRole,
+        text: String,
+        contextText: String? = nil,
+        createdAt: Date = Date(),
+        isStreaming: Bool = false
+    ) {
+        self.id = id
+        self.role = role
+        self.text = text
+        self.contextText = contextText
+        self.createdAt = createdAt
+        self.isStreaming = isStreaming
+    }
+}
+
+struct QuickActionModel: Identifiable, Codable, Hashable {
+    let id: String
+    let title: String
+    let prompt: String
+
+    init(id: String = UUID().uuidString, title: String, prompt: String) {
+        self.id = id
+        self.title = title
+        self.prompt = prompt
+    }
+}
+
 struct PsychologyProfileModel: Codable, Hashable {
     let archetypeId: String
     let archetypeName: String
@@ -13,19 +56,7 @@ struct PsychologyProfileModel: Codable, Hashable {
     let pressurePoint: String
     let integrationDirective: String
     let narrativeSummary: String
-    let coldReading: String
-}
-
-struct QuickActionModel: Codable, Hashable, Identifiable {
-    let id: String
-    let title: String
-    let prompt: String
-
-    init(id: String = UUID().uuidString, title: String, prompt: String) {
-        self.id = id
-        self.title = title
-        self.prompt = prompt
-    }
+    let coldReading: [String]
 }
 
 struct HomeBriefModel: Codable, Hashable {
@@ -36,7 +67,7 @@ struct HomeBriefModel: Codable, Hashable {
     let quickActions: [QuickActionModel]
 }
 
-struct MissionCardModel: Codable, Hashable, Identifiable {
+struct MissionCardModel: Identifiable, Codable, Hashable {
     let id: String
     let title: String
     let whyItMatters: String
@@ -48,7 +79,18 @@ struct MissionCardModel: Codable, Hashable, Identifiable {
     let category: String
     var isCompleted: Bool
 
-    init(id: String = UUID().uuidString, title: String, whyItMatters: String, instruction: String, ritualOpening: String, successMarker: String, durationMinutes: Int, difficulty: String, category: String, isCompleted: Bool = false) {
+    init(
+        id: String = UUID().uuidString,
+        title: String,
+        whyItMatters: String,
+        instruction: String,
+        ritualOpening: String,
+        successMarker: String,
+        durationMinutes: Int,
+        difficulty: String,
+        category: String,
+        isCompleted: Bool = false
+    ) {
         self.id = id
         self.title = title
         self.whyItMatters = whyItMatters
@@ -69,7 +111,7 @@ struct DailyQuoteModel: Codable, Hashable {
     let mantra: String
 }
 
-struct DossierInsightSection: Codable, Hashable, Identifiable {
+struct DossierInsightSection: Identifiable, Codable, Hashable {
     let id: String
     let title: String
     let body: String
@@ -93,50 +135,66 @@ struct PremiumBootstrapResponse: Codable, Hashable {
     let dossier: DossierInsightBundle
 }
 
-enum ChatMessageRole: String, Codable, Hashable {
-    case system
-    case user
-    case assistant
+enum AdvisorFeedBlockType: String, Codable, CaseIterable, Hashable {
+    case userMessage = "user_message"
+    case assistantMessage = "assistant_message"
+    case signalCard = "signal_card"
+    case directiveCard = "directive_card"
+    case draftReply = "draft_reply"
+    case decisionFork = "decision_fork"
+    case memoryFlash = "memory_flash"
+    case microRitual = "micro_ritual"
+    case replyChips = "reply_chips"
 }
 
-struct ChatMessageModel: Codable, Hashable, Identifiable {
-    let id: String
-    let role: ChatMessageRole
-    let text: String
-    let contextText: String
-    var isStreaming: Bool
-
-    init(id: String = UUID().uuidString, role: ChatMessageRole, text: String, contextText: String? = nil, isStreaming: Bool = false) {
-        self.id = id
-        self.role = role
-        self.text = text
-        self.contextText = contextText ?? text
-        self.isStreaming = isStreaming
-    }
-}
-
-enum AdvisorActionStyle: String, Codable, Hashable {
+enum AdvisorFeedToneStyle: String, Codable, CaseIterable, Hashable {
     case ember
     case frost
     case gold
     case steel
 }
 
-enum AdvisorActionDispatch: String, Codable, Hashable {
+enum AdvisorFeedDispatch: String, Codable, CaseIterable, Hashable {
     case sendMessage = "send_message"
     case prefillComposer = "prefill_composer"
     case copyText = "copy_text"
 }
 
-struct AdvisorFeedAction: Codable, Hashable, Identifiable {
+struct AdvisorFeedMetric: Identifiable, Codable, Hashable {
+    let id: String
+    let label: String
+    let value: String
+    let accentHex: String
+
+    init(
+        id: String = UUID().uuidString,
+        label: String,
+        value: String,
+        accentHex: String = ""
+    ) {
+        self.id = id
+        self.label = label
+        self.value = value
+        self.accentHex = accentHex
+    }
+}
+
+struct AdvisorFeedAction: Identifiable, Codable, Hashable {
     let id: String
     let label: String
     let prompt: String
-    let style: AdvisorActionStyle
-    let dispatch: AdvisorActionDispatch
+    let style: AdvisorFeedToneStyle
+    let dispatch: AdvisorFeedDispatch
     let icon: String
 
-    init(id: String = UUID().uuidString, label: String, prompt: String, style: AdvisorActionStyle, dispatch: AdvisorActionDispatch, icon: String = "") {
+    init(
+        id: String = UUID().uuidString,
+        label: String,
+        prompt: String,
+        style: AdvisorFeedToneStyle = .steel,
+        dispatch: AdvisorFeedDispatch = .sendMessage,
+        icon: String = ""
+    ) {
         self.id = id
         self.label = label
         self.prompt = prompt
@@ -146,16 +204,24 @@ struct AdvisorFeedAction: Codable, Hashable, Identifiable {
     }
 }
 
-struct AdvisorFeedChoice: Codable, Hashable, Identifiable {
+struct AdvisorFeedChoice: Identifiable, Codable, Hashable {
     let id: String
     let title: String
     let subtitle: String
     let prompt: String
-    let style: AdvisorActionStyle
+    let style: AdvisorFeedToneStyle
     let icon: String
     let autoSend: Bool
 
-    init(id: String = UUID().uuidString, title: String, subtitle: String, prompt: String, style: AdvisorActionStyle, icon: String = "", autoSend: Bool = false) {
+    init(
+        id: String = UUID().uuidString,
+        title: String,
+        subtitle: String = "",
+        prompt: String,
+        style: AdvisorFeedToneStyle = .steel,
+        icon: String = "",
+        autoSend: Bool = true
+    ) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
@@ -166,49 +232,70 @@ struct AdvisorFeedChoice: Codable, Hashable, Identifiable {
     }
 }
 
-enum AdvisorFeedBlockType: String, Codable, Hashable {
-    case userMessage = "user_message"
-    case assistantMessage = "assistant_message"
-    case directiveCard = "directive_card"
-    case signalCard = "signal_card"
-    case memoryFlash = "memory_flash"
-    case microRitual = "micro_ritual"
-    case replyChips = "reply_chips"
-    case decisionFork = "decision_fork"
-    case draftReply = "draft_reply"
-}
-
-struct AdvisorFeedBlock: Codable, Hashable, Identifiable {
+struct AdvisorFeedBlock: Identifiable, Codable, Hashable {
     let id: String
     let type: AdvisorFeedBlockType
     let eyebrow: String
     let title: String
     let body: String
     let accentHex: String
-    let footnote: String
+    let metrics: [AdvisorFeedMetric]
     let bullets: [String]
     let actions: [AdvisorFeedAction]
     let choices: [AdvisorFeedChoice]
+    let footnote: String
 
-    init(id: String = UUID().uuidString, type: AdvisorFeedBlockType, eyebrow: String = "", title: String = "", body: String = "", accentHex: String = "666666", footnote: String = "", bullets: [String] = [], actions: [AdvisorFeedAction] = [], choices: [AdvisorFeedChoice] = []) {
+    init(
+        id: String = UUID().uuidString,
+        type: AdvisorFeedBlockType,
+        eyebrow: String = "",
+        title: String = "",
+        body: String = "",
+        accentHex: String = "",
+        metrics: [AdvisorFeedMetric] = [],
+        bullets: [String] = [],
+        actions: [AdvisorFeedAction] = [],
+        choices: [AdvisorFeedChoice] = [],
+        footnote: String = ""
+    ) {
         self.id = id
         self.type = type
         self.eyebrow = eyebrow
         self.title = title
         self.body = body
         self.accentHex = accentHex
-        self.footnote = footnote
+        self.metrics = metrics
         self.bullets = bullets
         self.actions = actions
         self.choices = choices
+        self.footnote = footnote
     }
 
     static func userMessage(_ text: String) -> AdvisorFeedBlock {
-        AdvisorFeedBlock(type: .userMessage, body: text, accentHex: "4A90D9")
+        AdvisorFeedBlock(
+            type: .userMessage,
+            body: text,
+            accentHex: "FF4500"
+        )
     }
 
     func replacingIDIfNeeded() -> AdvisorFeedBlock {
-        AdvisorFeedBlock(id: UUID().uuidString, type: type, eyebrow: eyebrow, title: title, body: body, accentHex: accentHex, footnote: footnote, bullets: bullets, actions: actions, choices: choices)
+        guard !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return AdvisorFeedBlock(
+                id: UUID().uuidString,
+                type: type,
+                eyebrow: eyebrow,
+                title: title,
+                body: body,
+                accentHex: accentHex,
+                metrics: metrics,
+                bullets: bullets,
+                actions: actions,
+                choices: choices,
+                footnote: footnote
+            )
+        }
+        return self
     }
 }
 
@@ -218,6 +305,20 @@ struct AdvisorTurnEnvelope: Codable, Hashable {
     let statusLine: String
     let composerPlaceholder: String
     let blocks: [AdvisorFeedBlock]
+
+    init(
+        transcript: String,
+        sessionBadge: String,
+        statusLine: String,
+        composerPlaceholder: String,
+        blocks: [AdvisorFeedBlock]
+    ) {
+        self.transcript = transcript
+        self.sessionBadge = sessionBadge
+        self.statusLine = statusLine
+        self.composerPlaceholder = composerPlaceholder
+        self.blocks = blocks
+    }
 }
 
 struct PremiumPersistedState: Codable {
@@ -241,4 +342,15 @@ struct PremiumPersistedState: Codable {
     let advisorStatusLine: String?
     let advisorComposerPlaceholder: String?
     let lastAdvisorInteractionAt: Date?
+}
+
+extension PsychologyProfileModel {
+    var metricCards: [(label: String, value: Int)] {
+        [
+            ("Intensity", threatLevel),
+            ("Strategic Clarity", machiavellianIndex),
+            ("Resilience", resilienceIndex),
+            ("Pattern Insight", cognitionIndex)
+        ]
+    }
 }

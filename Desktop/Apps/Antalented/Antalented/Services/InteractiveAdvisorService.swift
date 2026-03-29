@@ -241,13 +241,13 @@ final class InteractiveAdvisorService {
 
             switch message.role {
             case .user:
-                if let existingPendingUser = pendingUser, !existingPendingUser.isEmpty {
-                    turns.append("Open user context: \(existingPendingUser)")
+                if let pendingUser, !pendingUser.isEmpty {
+                    turns.append("Open user context: \(pendingUser)")
                 }
                 pendingUser = text
             case .assistant:
-                if let existingPendingUser = pendingUser, !existingPendingUser.isEmpty {
-                    turns.append("User asked: \(existingPendingUser)\nAssistant gave: \(text)")
+                if let pendingUser, !pendingUser.isEmpty {
+                    turns.append("User asked: \(pendingUser)\nAssistant gave: \(text)")
                     pendingUser = nil
                 } else {
                     turns.append("Assistant gave: \(text)")
@@ -292,8 +292,8 @@ final class InteractiveAdvisorService {
     }
 
     private func historyContextText(for message: ChatMessageModel) -> String {
-        let candidate = message.contextText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !candidate.isEmpty {
+        let candidate = message.contextText?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let candidate, !candidate.isEmpty {
             return candidate
         }
         return message.text

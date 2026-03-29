@@ -11,37 +11,63 @@ final class SubscriptionStore: ObservableObject {
 
         var productID: String {
             switch self {
-            case .monthly: return "ArchetypeMonthly"
-            case .annual: return "ArchetypeYearly"
+            case .monthly:
+                return "ArchetypeMonthly"
+            case .annual:
+                return "ArchetypeYearly"
             }
         }
 
         var title: String {
             switch self {
-            case .monthly: return "Monthly Access"
-            case .annual: return "Annual Access"
+            case .monthly:
+                return "Monthly Access"
+            case .annual:
+                return "Annual Access"
             }
         }
 
         var fallbackPrice: String {
             switch self {
-            case .monthly: return "$9.99"
-            case .annual: return "$39.99"
+            case .monthly:
+                return "$9.99"
+            case .annual:
+                return "$39.99"
             }
         }
 
         var billingSuffix: String {
             switch self {
-            case .monthly: return "/ month"
-            case .annual: return "/ year"
+            case .monthly:
+                return "/ month"
+            case .annual:
+                return "/ year"
             }
         }
 
         var badge: String {
             switch self {
-            case .monthly: return "MOST FLEXIBLE"
-            case .annual: return "BEST VALUE"
+            case .monthly:
+                return "MOST FLEXIBLE"
+            case .annual:
+                return "BEST VALUE"
             }
+        }
+
+        var rank: Int {
+            switch self {
+            case .monthly:
+                return 1
+            case .annual:
+                return 2
+            }
+        }
+
+        init?(productID: String) {
+            guard let matchedPlan = Self.allCases.first(where: { $0.productID == productID }) else {
+                return nil
+            }
+            self = matchedPlan
         }
     }
 
@@ -61,15 +87,21 @@ final class SubscriptionStore: ObservableObject {
     @Published private(set) var isUsingDebugAccess = false
 
     var hasPremiumAccess: Bool {
-        if case .active = accessState { return true }
+        if case .active = accessState {
+            return true
+        }
         return false
     }
 
     private var updatesTask: Task<Void, Never>?
+    private let debugAccessPlanKey = "antalented.debug.subscription.plan"
 
     init() {
         updatesTask = Task { await observeTransactionUpdates() }
-        Task { await prepare() }
+
+        Task {
+            await prepare()
+        }
     }
 
     deinit {
@@ -89,9 +121,14 @@ final class SubscriptionStore: ObservableObject {
     func purchase(plan: Plan) async -> Bool {
         purchaseErrorMessage = nil
         await loadProductsIfNeeded()
+
         guard let product = availableProducts[plan.productID] else {
+            if supportsDebugFallback {
+                return activateDebugAccess(plan: plan)
+            } else {
             purchaseErrorMessage = "The \(plan.title.lowercased()) plan is not available yet."
             return false
+            }
         }
 
         isPurchasing = true
@@ -99,6 +136,7 @@ final class SubscriptionStore: ObservableObject {
 
         do {
             let result = try await product.purchase()
+
             switch result {
             case .success(let verification):
                 let transaction = try checkVerified(verification)
@@ -128,9 +166,14 @@ final class SubscriptionStore: ObservableObject {
         do {
             try await AppStore.sync()
             await refreshEntitlements()
+
             if !hasPremiumAccess {
+                if supportsDebugFallback, let debugPlan = storedDebugPlan() {
+                    return activateDebugAccess(plan: debugPlan)
+                }
                 purchaseErrorMessage = "No active subscription was found to restore."
             }
+
             return hasPremiumAccess
         } catch {
             purchaseErrorMessage = error.localizedDescription
@@ -152,7 +195,16 @@ final class SubscriptionStore: ObservableObject {
 
     func trialText(for plan: Plan) -> String? {
         guard plan == .annual else { return nil }
-        if isEligibleForAnnualTrial != false { return "7-day free trial" }
+
+        if let offer = product(for: .annual)?.subscription?.introductoryOffer,
+           offer.paymentMode == .freeTrial {
+            return "\(offer.period.value)-\(offer.period.unit.shortLabel) free trial"
+        }
+
+        if isEligibleForAnnualTrial != false {
+            return "7-day free trial"
+        }
+
         return nil
     }
 
@@ -169,7 +221,8 @@ final class SubscriptionStore: ObservableObject {
     }
 
     func savingsText(for plan: Plan) -> String? {
-        plan == .annual ? "Save 67% vs monthly" : nil
+        guard plan == .annual else { return nil }
+        return "Save 67% vs monthly"
     }
 
     func ctaTitle(for plan: Plan) -> String {
@@ -177,18 +230,28 @@ final class SubscriptionStore: ObservableObject {
         case .monthly:
             return "Continue for \(headline(for: .monthly))"
         case .annual:
-            return trialText(for: .annual) != nil ? "Start 7-Day Free Trial" : "Continue for \(headline(for: .annual))"
+            if trialText(for: .annual) != nil {
+                return "Start 7-Day Free Trial"
+            }
+            return "Continue for \(headline(for: .annual))"
         }
     }
 
     private func loadProductsIfNeeded() async {
-        guard availableProducts.isEmpty else { return }
+        guard availableProducts.isEmpty else {
+            await refreshTrialEligibility()
+            return
+        }
+
         await loadProducts(forceReload: false)
     }
 
     private func loadProducts(forceReload: Bool) async {
         guard !isLoadingProducts else { return }
-        if !forceReload, !availableProducts.isEmpty { return }
+        if !forceReload, !availableProducts.isEmpty {
+            await refreshTrialEligibility()
+            return
+        }
 
         isLoadingProducts = true
         defer { isLoadingProducts = false }
@@ -196,46 +259,141 @@ final class SubscriptionStore: ObservableObject {
         do {
             let products = try await Product.products(for: Plan.allCases.map(\.productID))
             availableProducts = Dictionary(uniqueKeysWithValues: products.map { ($0.id, $0) })
-            isEligibleForAnnualTrial = products.contains { $0.id == Plan.annual.productID && $0.subscription?.introductoryOffer != nil }
+            await refreshTrialEligibility()
         } catch {
+            if supportsDebugFallback {
+            purchaseErrorMessage = nil
+            } else {
             purchaseErrorMessage = error.localizedDescription
+            }
         }
     }
 
-    private func refreshEntitlements() async {
-        var activePlan: Plan?
-
-        for await result in Transaction.currentEntitlements {
-            guard let transaction = try? checkVerified(result) else { continue }
-            if let plan = Plan.allCases.first(where: { $0.productID == transaction.productID }) {
-                activePlan = plan
-            }
+    private func refreshTrialEligibility() async {
+        guard let annualProduct = availableProducts[Plan.annual.productID],
+              let groupID = annualProduct.subscription?.subscriptionGroupID else {
+            isEligibleForAnnualTrial = nil
+            return
         }
 
-        if let activePlan {
-            accessState = .active(activePlan)
+        isEligibleForAnnualTrial = await Product.SubscriptionInfo.isEligibleForIntroOffer(for: groupID)
+    }
+
+    private func refreshEntitlements() async {
+        var activePlans: [Plan] = []
+
+        for await result in Transaction.currentEntitlements {
+            guard let transaction = verifiedTransaction(from: result) else { continue }
+            guard let plan = Plan(productID: transaction.productID) else { continue }
+            activePlans.append(plan)
+        }
+
+        if let bestPlan = activePlans.max(by: { $0.rank < $1.rank }) {
+            clearDebugAccess()
+            accessState = .active(bestPlan)
+            isUsingDebugAccess = false
+        } else if supportsDebugFallback, let debugPlan = storedDebugPlan() {
+            accessState = .active(debugPlan)
+            isUsingDebugAccess = true
         } else {
             accessState = .inactive
+            isUsingDebugAccess = false
         }
     }
 
     private func observeTransactionUpdates() async {
-        for await update in Transaction.updates {
-            _ = try? checkVerified(update)
-            await refreshEntitlements()
+        for await result in Transaction.updates {
+            do {
+                let transaction = try checkVerified(result)
+                await transaction.finish()
+                await refreshEntitlements()
+            } catch {
+                await MainActor.run {
+                    self.purchaseErrorMessage = error.localizedDescription
+                }
+            }
         }
+    }
+
+    private func verifiedTransaction(
+        from result: VerificationResult<Transaction>
+    ) -> Transaction? {
+        guard case .verified(let transaction) = result else { return nil }
+        guard transaction.revocationDate == nil else { return nil }
+        if let expirationDate = transaction.expirationDate, expirationDate < Date() {
+            return nil
+        }
+        guard !transaction.isUpgraded else { return nil }
+        return transaction
     }
 
     private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
         switch result {
-        case .verified(let safe):
-            return safe
+        case .verified(let safeValue):
+            return safeValue
         case .unverified:
             throw StoreError.failedVerification
         }
     }
 
-    enum StoreError: Error {
-        case failedVerification
+    private var supportsDebugFallback: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }
+
+    @discardableResult
+    private func activateDebugAccess(plan: Plan) -> Bool {
+        guard supportsDebugFallback else { return false }
+        UserDefaults.standard.set(plan.rawValue, forKey: debugAccessPlanKey)
+        isUsingDebugAccess = true
+        accessState = .active(plan)
+        purchaseErrorMessage = nil
+        return true
+    }
+
+    private func storedDebugPlan() -> Plan? {
+        guard supportsDebugFallback else { return nil }
+        guard let rawValue = UserDefaults.standard.string(forKey: debugAccessPlanKey) else {
+            return nil
+        }
+        return Plan(rawValue: rawValue)
+    }
+
+    private func clearDebugAccess() {
+        if supportsDebugFallback {
+            UserDefaults.standard.removeObject(forKey: debugAccessPlanKey)
+        }
+        isUsingDebugAccess = false
+    }
+}
+
+private enum StoreError: LocalizedError {
+    case failedVerification
+
+    var errorDescription: String? {
+        switch self {
+        case .failedVerification:
+            return "StoreKit could not verify the purchase."
+        }
+    }
+}
+
+private extension Product.SubscriptionPeriod.Unit {
+    var shortLabel: String {
+        switch self {
+        case .day:
+            return "day"
+        case .week:
+            return "week"
+        case .month:
+            return "month"
+        case .year:
+            return "year"
+        @unknown default:
+            return "day"
+        }
     }
 }

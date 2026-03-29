@@ -74,12 +74,12 @@ The chat endpoint also expects:
 
 ## Model defaults
 
-- `OPENROUTER_CHAT_MODEL=google/gemini-3-flash-preview`
+- live chat is pinned in code to `google/gemini-3.1-pro-preview`
 - `OPENROUTER_STRUCTURED_MODEL=google/gemini-3.1-flash-lite-preview`
 
 That split is intentional:
 
-- the chat endpoint benefits from the stronger interactive Flash preview
+- the chat endpoint is pinned to Gemini 3.1 Pro Preview for stronger multi-turn continuity
 - the structured daily payloads are cheaper and very reliable on the 3.1 Flash Lite preview
 
 If OpenRouter exposes a plain text `google/gemini-3.1-flash` later, swap the env vars without changing the iOS code.
