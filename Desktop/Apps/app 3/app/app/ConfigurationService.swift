@@ -61,9 +61,6 @@ class ConfigurationService {
             print("ConfigurationService: Failed to fetch prompts: \(error)")
         }
         
-        // Preload paywall GIF if configured
-        await preloadPaywallGIF()
-        
         // Notify that configurations have been updated
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: Self.configurationUpdatedNotification, object: nil)
@@ -172,57 +169,29 @@ class ConfigurationService {
         print("ConfigurationService: Using default product ID: lioravipyearly")
         return "lioravipyearly"
     }
-    
-    func getPaywallGifUrl() -> String? {
+
+    func getPaywallYearlyProductId() -> String {
         if let paywallConfig = getAPIConfig(for: "paywall_settings"),
            let additionalConfig = paywallConfig.additionalConfig,
-           let gifUrl = additionalConfig["paywall_gif_url"]?.value as? String,
-           !gifUrl.isEmpty {
-            print("ConfigurationService: Using remote GIF URL: \(gifUrl)")
-            return gifUrl
+           let productId = additionalConfig["yearly_product_id"]?.value as? String,
+           !productId.isEmpty {
+            print("ConfigurationService: Using remote yearly product ID: \(productId)")
+            return productId
         }
-        // Return nil if not configured or empty
-        print("ConfigurationService: No remote GIF URL configured")
-        return nil
+
+        return getPaywallProductId()
     }
-    
-    // MARK: - GIF Preloading
-    
-    private func preloadPaywallGIF() async {
-        guard let urlString = getPaywallGifUrl(),
-              let url = URL(string: urlString) else {
-            print("ConfigurationService: No paywall GIF URL to preload")
-            return
+
+    func getPaywallMonthlyProductId() -> String? {
+        if let paywallConfig = getAPIConfig(for: "paywall_settings"),
+           let additionalConfig = paywallConfig.additionalConfig,
+           let productId = additionalConfig["monthly_product_id"]?.value as? String,
+           !productId.isEmpty {
+            print("ConfigurationService: Using remote monthly product ID: \(productId)")
+            return productId
         }
-        
-        print("ConfigurationService: Preloading paywall GIF from: \(url)")
-        
-        // Create a request with cache policy
-        var request = URLRequest(url: url)
-        request.cachePolicy = .returnCacheDataElseLoad
-        
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            
-            if let httpResponse = response as? HTTPURLResponse,
-               httpResponse.statusCode == 200 {
-                print("ConfigurationService: Successfully preloaded paywall GIF (\(data.count) bytes)")
-                
-                // Store in URLCache - this will be automatically used by WKWebView
-                let cachedResponse = CachedURLResponse(response: response, data: data)
-                URLCache.shared.storeCachedResponse(cachedResponse, for: request)
-                
-                // Optionally increase cache size if needed
-                if URLCache.shared.memoryCapacity < 50 * 1024 * 1024 { // 50MB
-                    URLCache.shared.memoryCapacity = 50 * 1024 * 1024
-                    URLCache.shared.diskCapacity = 200 * 1024 * 1024 // 200MB
-                }
-            } else {
-                print("ConfigurationService: Failed to preload GIF - HTTP status: \((response as? HTTPURLResponse)?.statusCode ?? -1)")
-            }
-        } catch {
-            print("ConfigurationService: Error preloading paywall GIF: \(error)")
-        }
+
+        return nil
     }
     
     // MARK: - Follow-Up Settings

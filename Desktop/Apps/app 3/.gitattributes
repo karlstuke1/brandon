@@ -1,0 +1,9 @@
+UnityRuntime/** filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.hdr filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.tga filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.psd filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+unity/BeachGirlAvatarSpike/Assets/**/*.unitypackage filter=lfs diff=lfs merge=lfs -text

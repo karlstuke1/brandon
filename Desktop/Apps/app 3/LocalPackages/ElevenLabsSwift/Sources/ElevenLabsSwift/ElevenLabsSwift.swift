@@ -53,10 +53,18 @@ public class ElevenLabsSDK {
     public struct ConversationConfigOverride: Codable, Sendable {
         public var agent: AgentConfig?
         public var tts: TTSConfig?
+        public var clientEvents: [String]?
 
-        public init(agent: AgentConfig? = nil, tts: TTSConfig? = nil) {
+        private enum CodingKeys: String, CodingKey {
+            case agent
+            case tts
+            case clientEvents = "client_events"
+        }
+
+        public init(agent: AgentConfig? = nil, tts: TTSConfig? = nil, clientEvents: [String]? = nil) {
             self.agent = agent
             self.tts = tts
+            self.clientEvents = clientEvents
         }
     }
 
@@ -658,6 +666,18 @@ public class ElevenLabsSDK {
         case disconnected
     }
 
+    public struct AudioAlignment: Sendable {
+        public let chars: [String]
+        public let charStartTimesMs: [Int]
+        public let charDurationsMs: [Int]
+
+        public init(chars: [String], charStartTimesMs: [Int], charDurationsMs: [Int]) {
+            self.chars = chars
+            self.charStartTimesMs = charStartTimesMs
+            self.charDurationsMs = charDurationsMs
+        }
+    }
+
     public struct Callbacks: Sendable {
         public var onConnect: @Sendable (String) -> Void = { _ in }
         public var onDisconnect: @Sendable () -> Void = {}
@@ -666,6 +686,7 @@ public class ElevenLabsSDK {
         public var onStatusChange: @Sendable (Status) -> Void = { _ in }
         public var onModeChange: @Sendable (Mode) -> Void = { _ in }
         public var onVolumeUpdate: @Sendable (Float) -> Void = { _ in }
+        public var onAudioAlignment: @Sendable (AudioAlignment) -> Void = { _ in }
 
         public init() {}
     }
@@ -1008,6 +1029,10 @@ public class ElevenLabsSDK {
                   let eventId = event["event_id"] as? Int,
                   lastInterruptTimestamp <= eventId else { return }
 
+            if let alignment = Self.parseAudioAlignment(from: event) {
+                callbacks.onAudioAlignment(alignment)
+            }
+
             // Check if we need to split the audio chunk for WebSocket size limits
             if audioBase64.utf8.count > Constants.maxWebSocketMessageSize {
                 // Split the base64 string into multiple parts to process separately
@@ -1029,6 +1054,22 @@ public class ElevenLabsSDK {
             }
 
             updateMode(.speaking)
+        }
+
+        private static func parseAudioAlignment(from event: [String: Any]) -> AudioAlignment? {
+            guard let alignment = event["alignment"] as? [String: Any] else {
+                return nil
+            }
+
+            guard let chars = alignment["chars"] as? [String],
+                  let startTimes = (alignment["char_start_times_ms"] as? [Int]) ?? (alignment["charStartTimesMs"] as? [Int]),
+                  let durations = (alignment["char_durations_ms"] as? [Int])
+                    ?? (alignment["charDurationsMs"] as? [Int])
+                    ?? (alignment["charsDurationsMs"] as? [Int]) else {
+                return nil
+            }
+
+            return AudioAlignment(chars: chars, charStartTimesMs: startTimes, charDurationsMs: durations)
         }
 
         private func handlePingEvent(_ json: [String: Any]) {

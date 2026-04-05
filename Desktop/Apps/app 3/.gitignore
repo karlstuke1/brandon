@@ -1,0 +1,11 @@
+.derivedData/
+app.xcodeproj/xcuserdata/
+app.xcodeproj/project.xcworkspace/xcuserdata/
+unity/BeachGirlAvatarSpike/Library/
+unity/BeachGirlAvatarSpike/Logs/
+unity/BeachGirlAvatarSpike/UserSettings/
+unity/BeachGirlAvatarSpike/Builds/
+unity/build/
+unity/Builds/
+unity/_vendor_backups/
+tools/**/__pycache__/

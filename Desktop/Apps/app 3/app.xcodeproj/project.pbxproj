@@ -32,6 +32,7 @@
 		57372E18B931D4CC1EE59D08 /* AuraRolloutGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD244040318940B758928194 /* AuraRolloutGuard.swift */; };
 		58CDE9E60A64AAA226D258A2 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4951E7C1F91D30B8B89796C4 /* AdaptiveLayout.swift */; };
 		5CA9CD53CA0D2CD176B5773D /* AuraArcSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67647C1B5D4C9F0688339107 /* AuraArcSelector.swift */; };
+		61ED0B0B3764859958E12CB0 /* ElevenLabsSDK in Frameworks */ = {isa = PBXBuildFile; productRef = B0C7F7D5A6F779CB403AEC0E /* ElevenLabsSDK */; };
 		648CDF8E73B05A60B4E52BF5 /* ElevenLabsSDKManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AD1F307267BDBADC778632 /* ElevenLabsSDKManager.swift */; };
 		682E36342920C1368D2025EC /* SubscriptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DDC09D7F0BD8D72EF78D2E5 /* SubscriptionManager.swift */; };
 		685745AE812A3813B7500DBE /* MessagePersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE37536EF56C327AA1F2837B /* MessagePersistence.swift */; };
@@ -77,6 +78,7 @@
 		F35F144E110C5DB922CA9F85 /* AuraSceneRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F6B2E44CA0357C9A1165303 /* AuraSceneRenderer.swift */; };
 		F49232C73E0D1D8EA545690C /* ImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = D36A62848193827F27F81000 /* ImageCache.swift */; };
 		F8F1C264BBB8C2C401C41577 /* APIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1181717ACF5BCC01E84AE3F8 /* APIService.swift */; };
+		FEC3BF0B87C0A0E42013A7B5 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = D1B716C6402130433A70A8DF /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -130,6 +132,7 @@
 		73DE0F27234E91B094F2A272 /* AvatarStageRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarStageRootView.swift; sourceTree = "<group>"; };
 		77AD1F307267BDBADC778632 /* ElevenLabsSDKManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsSDKManager.swift; sourceTree = "<group>"; };
 		7E9F9CB1E5A145F2D282DD41 /* PerformanceMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceMonitor.swift; sourceTree = "<group>"; };
+		7ED99CD83D84DA905A02B98E /* supabase-swift */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "supabase-swift"; path = "LocalPackages/supabase-swift"; sourceTree = SOURCE_ROOT; };
 		7F6B2E44CA0357C9A1165303 /* AuraSceneRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraSceneRenderer.swift; sourceTree = "<group>"; };
 		85D723FCAF4AFACD100B150D /* AuraBudgetService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraBudgetService.swift; sourceTree = "<group>"; };
 		872066DE847BE702EACB0112 /* IntentDetectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentDetectionService.swift; sourceTree = "<group>"; };
@@ -163,6 +166,7 @@
 		E42E4C76C49A9FE8EC19717C /* IntroContentService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroContentService.swift; sourceTree = "<group>"; };
 		EE37536EF56C327AA1F2837B /* MessagePersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagePersistence.swift; sourceTree = "<group>"; };
 		F3A853433E0C91F01A7E2C76 /* CallManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallManager.swift; sourceTree = "<group>"; };
+		FADDC7229A066D96EAAE1965 /* ElevenLabsSwift */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ElevenLabsSwift; path = LocalPackages/ElevenLabsSwift; sourceTree = SOURCE_ROOT; };
 		FD244040318940B758928194 /* AuraRolloutGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraRolloutGuard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -171,6 +175,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FEC3BF0B87C0A0E42013A7B5 /* Supabase in Frameworks */,
+				61ED0B0B3764859958E12CB0 /* ElevenLabsSDK in Frameworks */,
 				85F11D2219B775077A8CFFD7 /* UnityFramework.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -277,10 +283,20 @@
 			path = app;
 			sourceTree = "<group>";
 		};
+		7C491BBB7C8D3D6FD3965CCB /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				FADDC7229A066D96EAAE1965 /* ElevenLabsSwift */,
+				7ED99CD83D84DA905A02B98E /* supabase-swift */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
 		87648061424F20D5D4871E9E = {
 			isa = PBXGroup;
 			children = (
 				7ACC4ED1925CB4C37E5F083B /* app */,
+				7C491BBB7C8D3D6FD3965CCB /* Packages */,
 				1BBF8C620E54F8C028CA130C /* Frameworks */,
 				EE72B6AC647386A11F795E44 /* Products */,
 			);
@@ -304,6 +320,7 @@
 				62524CE12291BD2068914875 /* Sources */,
 				9219C91C22AF63E61BA71C1F /* Frameworks */,
 				93AB0C0754B53A91670D49FB /* Embed Frameworks */,
+				E754D6859FB0492056797555 /* Copy Unity Data */,
 			);
 			buildRules = (
 			);
@@ -311,6 +328,8 @@
 			);
 			name = app;
 			packageProductDependencies = (
+				D1B716C6402130433A70A8DF /* Supabase */,
+				B0C7F7D5A6F779CB403AEC0E /* ElevenLabsSDK */,
 			);
 			productName = app;
 			productReference = 28C03025616425315EF95481 /* app.app */;
@@ -340,6 +359,10 @@
 			);
 			mainGroup = 87648061424F20D5D4871E9E;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F53BD421D21C9665C5927509 /* XCLocalSwiftPackageReference "LocalPackages/ElevenLabsSwift" */,
+				E319964C185F3E03CAC0FF3D /* XCLocalSwiftPackageReference "LocalPackages/supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EE72B6AC647386A11F795E44 /* Products */;
 			projectDirPath = "";
@@ -349,6 +372,27 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		E754D6859FB0492056797555 /* Copy Unity Data */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Unity Data";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -euo pipefail\nmkdir -p \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Data\"\nrsync -a --delete \"${PROJECT_DIR}/UnityRuntime/Data/\" \"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Data/\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		62524CE12291BD2068914875 /* Sources */ = {
@@ -618,6 +662,28 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		E319964C185F3E03CAC0FF3D /* XCLocalSwiftPackageReference "LocalPackages/supabase-swift" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "LocalPackages/supabase-swift";
+		};
+		F53BD421D21C9665C5927509 /* XCLocalSwiftPackageReference "LocalPackages/ElevenLabsSwift" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = LocalPackages/ElevenLabsSwift;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B0C7F7D5A6F779CB403AEC0E /* ElevenLabsSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ElevenLabsSDK;
+		};
+		D1B716C6402130433A70A8DF /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A9B1B09F1872768368ACECE2 /* Project object */;
 }
