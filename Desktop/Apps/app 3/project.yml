@@ -1,0 +1,54 @@
+name: app
+options:
+  createIntermediateGroups: true
+packages:
+  Supabase:
+    path: LocalPackages/supabase-swift
+  ElevenLabsSDK:
+    path: LocalPackages/ElevenLabsSwift
+targets:
+  app:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.6"
+    sources:
+      - path: app/app
+        excludes:
+          - preview.storekit
+    resources:
+      - path: app/Assets.xcassets
+      - path: app/app/preview.storekit
+    settings:
+      base:
+        PRODUCT_NAME: Amora
+        PRODUCT_BUNDLE_IDENTIFIER: AMORA.app
+        INFOPLIST_FILE: app/Info.plist
+        DEVELOPMENT_TEAM: 34Y8T25XFX
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: 2.02
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: 16.6
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: ElevenLabsSDK
+        product: ElevenLabsSDK
+      - framework: UnityRuntime/UnityFramework.framework
+        embed: true
+        codeSign: true
+    postBuildScripts:
+      - name: Copy Unity Data
+        script: |
+          set -euo pipefail
+          mkdir -p "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Data"
+          rsync -a --delete "${PROJECT_DIR}/UnityRuntime/Data/" "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Data/"
+schemes:
+  app:
+    build:
+      targets:
+        app: all
+    run:
+      config: Debug
